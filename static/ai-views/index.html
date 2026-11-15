@@ -260,15 +260,16 @@ table { display: block; overflow-x: auto; }
 <h1 class="title">Bodong Chen on AI in education</h1>
 <p class="subtitle">A living, curated summary of my current thinking on
 AI</p>
-<p class="date">Last updated 8 November 2026</p>
+<p class="date">Last updated 15 November 2026</p>
 </header>
 <div class="note">
-<p><strong>Latest.</strong> A November 2026 review pass added guidance
-for teachers, school leaders, students, tool builders, and researchers,
-expanded the part on what education is for, and folded in several of his
-essays, including one on why schools should think like architects.
-Earlier that month the page took in his Peking University keynote and
-his notes on learning from AI in professional Go.</p>
+<p><strong>Latest.</strong> In mid-November 2026 the page added a
+section on how people stay in the loop when AI does much of the work,
+drawing on Geoffrey Litt’s talk about how programmers come to understand
+code their agents write. An earlier review pass that month added
+guidance for teachers, school leaders, students, tool builders, and
+researchers, expanded the part on what education is for, and folded in
+several of his essays.</p>
 </div>
 <div class="note">
 <p><strong>How this page is made.</strong> This summary is drafted by an
@@ -763,6 +764,77 @@ it.</p>
 (November 2026); Epistemic niche integrative review (in
 preparation).</p>
 </div>
+<h3 id="in-the-loop">Understanding keeps people in the loop</h3>
+<p>Programming is one of the first fields where AI agents do much of the
+daily work, and Chen looks to it for concrete examples of how people
+build epistemic niches that keep them in the loop. Geoffrey Litt, a
+design engineer at Notion, argues that people should understand an
+agent’s code for a deeper reason than checking whether it is correct, a
+job agents increasingly do for themselves. The deeper reason is
+participation. “When you review what’s happening and get in the loop,
+you come away changed,” Litt says, and that understanding is “the
+foundation for you having that next idea and being an active creative
+participant in a project” (Litt, 2026). People who let their
+understanding slip build up what Margaret-Anne Storey calls cognitive
+debt, until, in Litt’s words, “I basically can’t participate anymore.”
+Without understanding, people get squeezed out of the loops where the
+next ideas and decisions are made.</p>
+<p>Litt treats keeping up with his agents as a learning problem and does
+three things about it, each with a counterpart in the learning
+sciences.</p>
+<ol type="1">
+<li><strong>Explanations, checked by a quiz.</strong> For each code
+change, his agents write an explainer that gives background and the
+intuition behind the change before walking through the code, so the
+details have prior knowledge to attach to (Ausubel, 1968). Each
+explainer ends with a short quiz, and he does not send the code to
+teammates for review until he passes it. He added the rule after a
+coworker’s basic question showed that reading the code had left him only
+feeling that he understood it. The quiz works as retrieval practice
+(Roediger &amp; Karpicke, 2006) and as a check on that feeling, and he
+calls it a speed regulator. “How do we make sure we’re not just moving
+at the speed of correctness,” he asks, “but also of understanding?”</li>
+<li><strong>Microworlds.</strong> After Seymour Papert’s Mathland, where
+children learn mathematics by exploring an environment built for it
+(Papert, 1980), he has agents build small programs made for
+understanding rather than for shipping. One is a debugger that steps
+through the internals of a Prolog interpreter he was writing, and fixing
+bugs there gave him “a feel for the machine” that handing the fix to an
+agent would not. Another turns a website migration into a game he clicks
+through step by step.</li>
+<li><strong>Shared spaces.</strong> He moves work with agents into
+spaces his team shares, such as chat threads that include several people
+and agents, and documents where teammates comment on an agent’s plan.
+Understanding then forms in public, as in the community knowledge spaces
+of Knowledge Building (Scardamalia &amp; Bereiter, 2006), instead of in
+each person’s private exchanges with a model.</li>
+</ol>
+<p>Chen reads these practices as niche construction by someone who
+already works with AI every day. Litt uses AI to put the work of
+understanding back into tasks that AI made fast. The migration game
+gives him “some of the benefit of doing it iteratively without the
+pain,” close to Chen’s own rule of giving extraneous load to AI and
+leaving germane load to the learner (<a href="#friction">Learning needs
+productive friction</a>), and the quiz sets a human pace inside work
+done at machine speed (<a href="#human-time">Learning needs human
+time</a>). The practices also bear on his programming course, where
+students work with GitHub Copilot and the focus has moved to reading
+code critically (<a href="#pedagogy-first">Start with pedagogy, not
+technology</a>). Litt remains exceptional in thinking this way. Much of
+the talk in his field treats human review as a bottleneck to clear, and
+programmers who deliberately build ways to keep understanding their
+agents’ work are probably a minority in the industry. His practices rest
+on what he brings, including the expertise to judge an explanation and
+the resolve to keep a rule that slows him down. As with the <a href="#frontier">Go players</a>, Chen asks how such niches can be built
+with and for novices, which calls for careful decisions about how
+epistemic agency is distributed.</p>
+<div class="src">
+<p>Sources: Notes (November 2026); <a href="https://www.youtube.com/watch?v=WkBPX-oDMnA">Understanding Is the
+New Bottleneck</a> (Geoffrey Litt, talk at the AI Engineer World’s Fair,
+July 2026); <a href="https://margaretstorey.com/blog/2026/02/09/cognitive-debt/">From
+Technical Debt to Cognitive Debt</a> (Margaret-Anne Storey, blog post,
+February 2026).</p>
+</div>
 <h3 id="teaching-expertise">Teacher-facing AI can undercut teaching
 expertise</h3>
 <p>Teachers develop judgment by reading student work, planning lessons,
@@ -896,6 +968,10 @@ those connections are where understanding forms (<a href="#idiosyncrasy">Human i
 top Go players studied AI’s moves, rather than only taking its answers
 (<a href="#frontier">Refusing AI can carry an opportunity
 cost</a>).</li>
+<li>When you let AI do part of a task, as in a programming course that
+uses a coding assistant, have it explain what it did and test yourself
+on it before you build on the work (<a href="#in-the-loop">Understanding
+keeps people in the loop</a>).</li>
 </ul>
 <h3 id="for-developers">For people who build AI tools for learning</h3>
 <ul>
@@ -907,6 +983,9 @@ reach</a>).</li>
 uncertainty, and ask for learners’ own ideas before offering suggestions
 (<a href="#principles">Principles for building epistemic niches with
 AI</a>).</li>
+<li>Help people understand what AI did, with explanations, questions
+that test understanding, and small environments to explore, so they can
+take part in the next step instead of only approving the last one (<a href="#in-the-loop">Understanding keeps people in the loop</a>).</li>
 <li>Let a teacher’s design reach the tool beyond settings and custom
 instructions, and publish the assumptions about teaching that the tool
 carries (<a href="#teacher-authority">Teachers should hold authority
@@ -1101,6 +1180,9 @@ altogether.</p>
 </div>
 <h2 id="changelog">Changelog</h2>
 <ul>
+<li><strong>15 November 2026.</strong> Added Understanding keeps people
+in the loop, drawing on Geoffrey Litt’s talk Understanding Is the New
+Bottleneck, with guidance for students and tool builders.</li>
 <li><strong>8 November 2026.</strong> Review pass with him. Headings now
 state claims, sections quote his published writing, a Guidance by
 audience part gathers his advice, What education is for gained sections
