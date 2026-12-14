@@ -1,6 +1,7 @@
 ---
 title: "When the Medium Composes: Generative AI and the Substrate of Collaborative Learning"
-date: 2026-12-14  # accepted December 2026; change to the publication date when the journal version is out
+date: 2027-01-01  # journal issue year; change to the publication date when the journal version is out
+publishDate: 2026-12-14  # keeps the page live; Hugo skips pages whose publish date is in the future
 authors: ["Bodong Chen"]
 publication: "*International Journal of Computer-Supported Collaborative Learning* (in press)"
 publication_types: ["2"]  # journal article
