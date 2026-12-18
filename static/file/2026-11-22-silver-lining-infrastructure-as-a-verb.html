@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Infrastructure as a Verb: The Human Work of Making AI Serve Learning</title>
+<style>
+/* Quick-doc style for long-form drafts published as single HTML pages.
+   System fonts only, so the page needs nothing from the network.
+   All sizes are in rem (relative to the browser's base size, usually 16px),
+   so a reader's own font-size setting scales the whole page. */
+:root {
+  color-scheme: light;
+  --bg: #f7f4ee;
+  --paper: #fffdf9;
+  --ink: #1f2321;
+  --muted: #5f655f;
+  --rule: #ddd6c9;
+  --accent: #2f6b4f;
+  --code: #eef0ea;
+  --sans: -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+/* Dark theme: follows the system setting unless the reader picks a theme
+   with the button from theme.html, which sets data-theme on <html>. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #161917;
+    --paper: #1d211e;
+    --ink: #e6e8e3;
+    --muted: #a2a9a2;
+    --rule: #343a35;
+    --accent: #7fc4a0;
+    --code: #2a302b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #161917;
+  --paper: #1d211e;
+  --ink: #e6e8e3;
+  --muted: #a2a9a2;
+  --rule: #343a35;
+  --accent: #7fc4a0;
+  --code: #2a302b;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0 auto;
+  max-width: 57rem;                 /* about 860px of text, near 100 characters per line */
+  padding: 3.5rem 1.5rem 6rem;
+  background: var(--bg);
+  color: var(--ink);
+  font: 1.25rem/1.65 Charter, "Iowan Old Style", "Palatino Linotype", Georgia, serif;  /* 20px */
+}
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+
+/* Title block */
+#title-block-header { margin-bottom: 2rem; }
+h1.title { font-size: 2.4rem; line-height: 1.2; margin: 0 0 0.8rem; font-weight: 600; }
+p.author, p.date { margin: 0.15rem 0; color: var(--muted); font: 1rem/1.5 var(--sans); }
+div.abstract {
+  margin: 1.8rem 0 0;
+  padding: 1.2rem 1.5rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--accent);
+  border-radius: 6px;
+  font-size: 1.15rem;               /* about 18px */
+}
+div.abstract-title {
+  font: 600 0.85rem/1.4 var(--sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.5rem;
+}
+
+/* Contents */
+nav#TOC {
+  margin: 0 0 2.5rem;
+  padding: 1.1rem 1.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--paper);
+  font: 1rem/1.6 var(--sans);
+}
+nav#TOC > ul { margin: 0; padding-left: 1.2rem; }
+nav#TOC ul ul { padding-left: 1.2rem; }
+nav#TOC a { color: var(--ink); text-decoration: none; }
+nav#TOC a:hover { color: var(--accent); }
+
+/* Headings */
+h2 { font-size: 1.8rem; line-height: 1.25; margin: 3.2rem 0 0.9rem; padding-top: 1.3rem; border-top: 1px solid var(--rule); }
+h3 { font-size: 1.4rem; line-height: 1.3; margin: 2.2rem 0 0.7rem; }
+h4 { font-size: 1.25rem; font-style: italic; font-weight: 600; margin: 1.8rem 0 0.5rem; }
+p { margin: 0 0 1.1rem; }
+
+/* Notes and figure placeholders */
+blockquote {
+  margin: 1.5rem 0;
+  padding: 0.9rem 1.3rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--muted);
+  border-radius: 6px;
+  font-size: 1.1rem;
+}
+blockquote p:last-child { margin-bottom: 0; }
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0 2rem;
+  font: 0.95rem/1.5 var(--sans);    /* about 15px */
+  background: var(--paper);
+  hyphens: manual;
+}
+/* Wide screens: tables extend past the text column, centered on it */
+@media (min-width: 960px) {
+  table {
+    width: min(72rem, calc(100vw - 4rem)) !important; /* beats pandoc's inline width:100% */
+    position: relative;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+caption { caption-side: top; text-align: left; font-weight: 600; padding-bottom: 0.4rem; }
+th { text-align: left; vertical-align: bottom; border-bottom: 2px solid var(--ink); padding: 0.5rem 0.6rem; }
+td { vertical-align: top; border-bottom: 1px solid var(--rule); padding: 0.5rem 0.6rem; }
+
+/* Code */
+code { font: 0.85em/1.4 Menlo, "SF Mono", Consolas, monospace; background: var(--code); padding: 0.1em 0.3em; border-radius: 3px; }
+pre { background: var(--code); padding: 1rem 1.1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* Citations and references */
+span.citation a { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--muted); }
+div#refs { font-size: 1.05rem; }    /* about 17px */
+div.csl-entry { margin-bottom: 0.6rem; }
+div.hanging-indent div.csl-entry { margin-left: 2em; padding-left: 0; text-indent: -2em; }
+
+/* Footnotes */
+section.footnotes { margin-top: 3rem; font-size: 1rem; color: var(--muted); }
+
+/* Views pages: notes, "In brief" summary, sources lines */
+p.subtitle { margin: 0 0 0.7rem; font-size: 1.35rem; font-style: italic; color: var(--muted); }
+div.note {
+  margin: 1.2rem 0;
+  padding: 0.9rem 1.3rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  font: 1rem/1.6 var(--sans);
+}
+div.note p:last-child { margin-bottom: 0; }
+div.note p > strong:first-child {
+  margin-right: 0.3rem;
+  font: 600 0.8rem/1.4 var(--sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+div.in-brief {
+  margin: 2rem 0 2.5rem;
+  padding: 1.2rem 1.5rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--accent);
+  border-radius: 6px;
+}
+div.in-brief > p:first-child {
+  margin-bottom: 0.5rem;
+  font: 600 0.85rem/1.4 var(--sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+div.in-brief ul { margin: 0; padding-left: 1.2rem; }
+div.in-brief li { margin: 0.4rem 0; }
+div.in-brief a { color: var(--ink); text-decoration-color: var(--rule); }
+div.src p { margin: -0.3rem 0 1.6rem; font: 0.95rem/1.5 var(--sans); color: var(--muted); }
+
+/* Theme button, added by theme.html */
+button.theme-toggle {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  padding: 0.4rem 0.8rem;
+  font: 500 0.8rem/1.2 var(--sans);
+  color: var(--muted);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  cursor: pointer;
+}
+button.theme-toggle:hover { color: var(--ink); border-color: var(--muted); }
+a.site-link {                       /* home link on pages built into bchen.net, opposite the theme button */
+  position: absolute;
+  top: 1.4rem;
+  left: 1rem;
+  font: 500 0.8rem/1.2 var(--sans);
+  color: var(--muted);
+  text-decoration: none;
+}
+a.site-link:hover { color: var(--ink); }
+@media print { button.theme-toggle, a.site-link { display: none; } }
+
+@media (max-width: 640px) {
+  body { font-size: 1.125rem; padding: 3.5rem 1.1rem 4rem; hyphens: auto; }   /* 18px on phones; top room for the theme button */
+  h1.title { font-size: 1.9rem; }
+  h2 { font-size: 1.5rem; }
+  table { display: block; overflow-x: auto; }
+}
+
+
+figure.argmap { margin: 1.1rem 0 0.6rem; padding: 0.7rem; background: #fff; border: 1px solid var(--rule);
+  border-radius: 8px; overflow-x: auto; text-align: center; }
+figure.argmap svg { max-width: 100%; height: auto; }
+figure.argmap a:hover path, figure.argmap a:hover polygon { stroke-width: 2.8; }
+@media (min-width: 960px) {
+  figure.argmap.wide { width: min(76rem, calc(100vw - 4rem)); position: relative; left: 50%; transform: translateX(-50%); }
+}
+.legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin: 1.2rem 0 2.2rem; font: 0.95rem/1.7 var(--sans); color: var(--muted); }
+.chip { display: inline-block; padding: 0 0.45rem; border: 1.5px solid; border-radius: 4px; color: #222;
+  font: 600 0.72rem/1.65 var(--sans); letter-spacing: 0.05em; text-transform: uppercase; vertical-align: 0.1em; }
+.chip.question { background: #fde6cf; border-color: #d9720f; }
+.chip.claim { background: #dde8f4; border-color: #4e79a7; }
+.chip.evidence { background: #e1f0dd; border-color: #4f9446; }
+.arrow { display: inline-block; width: 1.7rem; border-top: 2px solid; vertical-align: middle; margin-right: 0.35rem; }
+.arrow.supports { border-color: #4f9446; } .arrow.challenges { border-color: #c0392b; } .arrow.answers { border-color: #8a8a8a; border-top-style: dashed; }
+h2 .when, h3 .when { margin-left: 0.5rem; font: 500 0.9rem var(--sans); }
+details { margin: 0 0 1.6rem; font: 1rem/1.5 var(--sans); }
+summary { cursor: pointer; color: var(--muted); }
+ul.items { list-style: none; margin: 0.5rem 0 1.4rem; padding: 0; font: 1rem/1.55 var(--sans); }
+ul.items li { padding: 0.6rem 0; border-bottom: 1px solid var(--rule); }
+ul.items .quote { margin-top: 0.25rem; color: var(--muted); font-size: 0.92rem; }
+ul.items .meta { color: var(--muted); font-size: 0.85rem; }
+footer { margin-top: 4rem; font: 0.9rem/1.5 var(--sans); color: var(--muted); }
+#player { position: fixed; right: 1rem; bottom: 1rem; z-index: 10; width: min(30rem, calc(100vw - 2rem));
+  background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+  overflow: hidden; font: 0.85rem/1.4 var(--sans); }
+#player[hidden] { display: none; }
+#player .bar { display: flex; gap: 0.8rem; align-items: center; padding: 0.35rem 0.6rem; color: var(--muted); }
+#player .bar span { flex: 1; }
+#player button { font: inherit; color: inherit; background: none; border: 1px solid var(--rule); border-radius: 4px; cursor: pointer; }
+#player iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #000; }
+
+</style>
+<script>
+/* Light/dark theme button for quick docs (styles in quickdoc.css).
+   Follows the reader's system setting until they pick a theme; the choice is kept in localStorage.
+   Without JavaScript there is no button and the page follows the system setting. */
+(function () {
+  var root = document.documentElement;
+  try {
+    var saved = localStorage.getItem("theme");
+    if (saved === "light" || saved === "dark") root.setAttribute("data-theme", saved);
+  } catch (e) {}
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var system = window.matchMedia("(prefers-color-scheme: dark)");
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "theme-toggle";
+
+    function current() {
+      return root.getAttribute("data-theme") || (system.matches ? "dark" : "light");
+    }
+    function label() {
+      button.textContent = current() === "dark" ? "Light mode" : "Dark mode";
+    }
+
+    button.addEventListener("click", function () {
+      var next = current() === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem("theme", next); } catch (e) {}
+      label();
+    });
+    if (system.addEventListener) system.addEventListener("change", label);
+
+    label();
+    document.body.insertBefore(button, document.body.firstChild);
+  });
+})();
+</script>
+
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Infrastructure as a Verb: The Human Work of Making AI Serve Learning</h1>
+<p class="subtitle">Silver Lining for Learning, Episode 288, 22 November 2026</p>
+<p class="date">Source: <a href="https://silverliningforlearning.org/infrastructure-as-a-verb-the-human-work-of-making-ai-serve-learning/">https://silverliningforlearning.org/infrastructure-as-a-verb-the-human-work-of-making-ai-serve-learning/</a> · 8 questions, 37 claims, 22 pieces of evidence</p>
+</header>
+<div class="note"><p><strong>How this was made</strong> The questions, claims and evidence below were extracted automatically by a language model (gemini-4-hydrogen) from a transcript of the recording made by speech recognition, then arranged around the questions raised. Both the transcript and the extraction contain errors, and speakers are not attributed. Hover over a box to read the exact words; times are positions in the recording. Made with <a href="https://github.com/meefen/argmaplive">argmaplive</a>.</p><p>The purpose of this map is to support public dialogue about the session. It is one reading of what was said, and views on how to interpret the session can differ.</p></div>
+<div class="legend"><span><span class="chip question">Question</span> <span class="chip claim">Claim</span> <span class="chip evidence">Evidence</span></span><span><span class="arrow supports"></span>supports</span><span><span class="arrow challenges"></span>challenges</span><span><span class="arrow answers"></span>answers</span><span>dashed box: low confidence or shown in another map</span></div>
+<nav id="TOC"><ul><li><a href="#map-1">Q: What does it mean to think of AI as infrastructure, and specifically as infrastructure as...</a></li><li><a href="#map-2">A good place to start infrastructuring is to bring together different stakeholders who are n...</a></li><li><a href="#map-3">In education, we should treat AI infrastructure as being broken by default.</a></li><li><a href="#map-4">Q: How have the metrics, measures, and environmental focus of knowledge building changed—or ...</a></li><li><a href="#map-5">Q: When bringing AI into teaching and lesson planning, who is doing the thinking?</a></li><li><a href="#map-6">Having AI provide initial brainstorming, such as in level one of a popular AI assessment sca...</a></li><li><a href="#map-7">Good educational innovation, such as knowledge building, focuses on authenticity by designin...</a></li><li><a href="#map-8">The metaphor of AI as an exoskeleton that gives users superpowers—promoted by companies and ...</a></li><li><a href="#map-9">Data standards are essential for developing a working educational AI infrastructure, even th...</a></li><li><a href="#map-10">People need to have an honest conversation with themselves about their own dynamics in using...</a></li></ul></nav>
+<h3 id="map-1">Q: What does it mean to think of AI as infrastructure, and specifically as infrastructure as a verb, in education rather than just as a tool?<span class="when meta">4:51</span></h3>
+<figure class="argmap wide"><svg width="868pt" height="1097pt"
+ viewBox="0.00 0.00 868.14 1097.46" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 1079.46)">
+<g id="a_graph0"><a xlink:title=" ">
+<polygon fill="white" stroke="none" points="-18,18 -18,-1079.46 850.14,-1079.46 850.14,18 -18,18"/>
+</a>
+</g>
+<!-- q1 -->
+<g id="map&#45;1&#45;q1" class="node">
+<g id="a_map&#45;1&#45;q1"><a xlink:title="“What do you mean by infrastructure? And what do you mean by infrastructure as a verb in education?”">
+<path fill="#fde6cf" stroke="#d9720f" stroke-width="1.4" d="M160.41,-428.46C160.41,-428.46 12,-428.46 12,-428.46 6,-428.46 0,-422.46 0,-416.46 0,-416.46 0,-364.5 0,-364.5 0,-358.5 6,-352.5 12,-352.5 12,-352.5 160.41,-352.5 160.41,-352.5 166.41,-352.5 172.41,-358.5 172.41,-364.5 172.41,-364.5 172.41,-416.46 172.41,-416.46 172.41,-422.46 166.41,-428.46 160.41,-428.46"/>
+<text text-anchor="start" x="10.08" y="-415.38" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#d9720f">QUESTION · 4:51</text>
+<text text-anchor="start" x="10.08" y="-404.53" font-family="Helvetica,sans-Serif" font-size="11.00">What does it mean to think of AI</text>
+<text text-anchor="start" x="10.08" y="-393.53" font-family="Helvetica,sans-Serif" font-size="11.00">as infrastructure, and</text>
+<text text-anchor="start" x="10.08" y="-382.53" font-family="Helvetica,sans-Serif" font-size="11.00">specifically as infrastructure as</text>
+<text text-anchor="start" x="10.08" y="-371.53" font-family="Helvetica,sans-Serif" font-size="11.00">a verb, in education rather than</text>
+<text text-anchor="start" x="10.08" y="-360.53" font-family="Helvetica,sans-Serif" font-size="11.00">just as a tool?</text>
+</a>
+</g>
+</g>
+<!-- c2 -->
+<g id="map&#45;1&#45;c2" class="node">
+<g id="a_map&#45;1&#45;c2"><a xlink:title="“for me as an educational researcher, I think the idea of infrastructure need to be broader, need to go beyond technical objects like wires and bridges.”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M373.32,-826.96C373.32,-826.96 214.41,-826.96 214.41,-826.96 208.41,-826.96 202.41,-820.96 202.41,-814.96 202.41,-814.96 202.41,-774 202.41,-774 202.41,-768 208.41,-762 214.41,-762 214.41,-762 373.32,-762 373.32,-762 379.32,-762 385.32,-768 385.32,-774 385.32,-774 385.32,-814.96 385.32,-814.96 385.32,-820.96 379.32,-826.96 373.32,-826.96"/>
+<text text-anchor="start" x="212.49" y="-813.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 6:29</text>
+<text text-anchor="start" x="212.49" y="-803.03" font-family="Helvetica,sans-Serif" font-size="11.00">In education, the concept of</text>
+<text text-anchor="start" x="212.49" y="-792.03" font-family="Helvetica,sans-Serif" font-size="11.00">infrastructure needs to be broader</text>
+<text text-anchor="start" x="212.49" y="-781.03" font-family="Helvetica,sans-Serif" font-size="11.00">than just technical objects like</text>
+<text text-anchor="start" x="212.49" y="-770.03" font-family="Helvetica,sans-Serif" font-size="11.00">wires and bridges.</text>
+</a>
+</g>
+</g>
+<!-- c2&#45;&gt;q1 -->
+<g id="map&#45;1&#45;c2&#45;edge" class="edge">
+<path fill="none" stroke="#8a8a8a" stroke-width="1.4" stroke-dasharray="5,2" d="M276.21,-761.76C239.82,-690.28 153.12,-519.96 110.99,-437.21"/>
+<polygon fill="#8a8a8a" stroke="#8a8a8a" stroke-width="1.4" points="113.39,-436.14 107.65,-430.65 108.72,-438.52 113.39,-436.14"/>
+</g>
+<!-- e1 -->
+<g id="map&#45;1&#45;e1" class="node">
+<g id="a_map&#45;1&#45;e1"><a xlink:title="“for Bill, for example, he wrote about infrastructure in education, including school schedules or class roasters or district policy, curriculum standards or school structures and teacher PD programs, because those things... keep education running.” &#160;(ASR: &#39;Bill Peniel&#39; read as &#39;Bill Penuel&#39;; &#39;roasters&#39; read as &#39;rosters&#39;)">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M597.86,-1061.46C597.86,-1061.46 427.69,-1061.46 427.69,-1061.46 421.69,-1061.46 415.69,-1055.46 415.69,-1049.46 415.69,-1049.46 415.69,-953.5 415.69,-953.5 415.69,-947.5 421.69,-941.5 427.69,-941.5 427.69,-941.5 597.86,-941.5 597.86,-941.5 603.86,-941.5 609.86,-947.5 609.86,-953.5 609.86,-953.5 609.86,-1049.46 609.86,-1049.46 609.86,-1055.46 603.86,-1061.46 597.86,-1061.46"/>
+<text text-anchor="start" x="425.77" y="-1048.38" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 7:01</text>
+<text text-anchor="start" x="425.77" y="-1037.53" font-family="Helvetica,sans-Serif" font-size="11.00">Learning scientist Bill Penuel</text>
+<text text-anchor="start" x="425.77" y="-1026.53" font-family="Helvetica,sans-Serif" font-size="11.00">wrote that educational</text>
+<text text-anchor="start" x="425.77" y="-1015.53" font-family="Helvetica,sans-Serif" font-size="11.00">infrastructure includes school</text>
+<text text-anchor="start" x="425.77" y="-1004.53" font-family="Helvetica,sans-Serif" font-size="11.00">schedules, class rosters, district</text>
+<text text-anchor="start" x="425.77" y="-993.53" font-family="Helvetica,sans-Serif" font-size="11.00">policies, curriculum standards,</text>
+<text text-anchor="start" x="425.77" y="-982.53" font-family="Helvetica,sans-Serif" font-size="11.00">school structures, and teacher</text>
+<text text-anchor="start" x="425.77" y="-971.53" font-family="Helvetica,sans-Serif" font-size="11.00">professional development programs,</text>
+<text text-anchor="start" x="425.77" y="-960.53" font-family="Helvetica,sans-Serif" font-size="11.00">because they keep education</text>
+<text text-anchor="start" x="425.77" y="-949.53" font-family="Helvetica,sans-Serif" font-size="11.00">running.</text>
+</a>
+</g>
+</g>
+<!-- e1&#45;&gt;c2 -->
+<g id="map&#45;1&#45;e1&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M426.26,-941.04C422.5,-937.88 418.84,-934.68 415.32,-931.48 382.43,-901.53 349.37,-863.21 326.23,-834.71"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="328.35,-833.16 321.6,-828.97 324.27,-836.46 328.35,-833.16"/>
+</g>
+<!-- c3 -->
+<g id="map&#45;1&#45;c3" class="node">
+<g id="a_map&#45;1&#45;c3"><a xlink:title="“this leads to the idea of infrastructure should not be a noun”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M371.44,-462.46C371.44,-462.46 216.29,-462.46 216.29,-462.46 210.29,-462.46 204.29,-456.46 204.29,-450.46 204.29,-450.46 204.29,-420.5 204.29,-420.5 204.29,-414.5 210.29,-408.5 216.29,-408.5 216.29,-408.5 371.44,-408.5 371.44,-408.5 377.44,-408.5 383.44,-414.5 383.44,-420.5 383.44,-420.5 383.44,-450.46 383.44,-450.46 383.44,-456.46 377.44,-462.46 371.44,-462.46"/>
+<text text-anchor="start" x="214.37" y="-449.38" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 7:47</text>
+<text text-anchor="start" x="214.37" y="-438.53" font-family="Helvetica,sans-Serif" font-size="11.00">Infrastructure in education should</text>
+<text text-anchor="start" x="214.37" y="-427.53" font-family="Helvetica,sans-Serif" font-size="11.00">be thought of as a verb rather</text>
+<text text-anchor="start" x="214.37" y="-416.53" font-family="Helvetica,sans-Serif" font-size="11.00">than a noun.</text>
+</a>
+</g>
+</g>
+<!-- c3&#45;&gt;q1 -->
+<g id="map&#45;1&#45;c3&#45;edge" class="edge">
+<path fill="none" stroke="#8a8a8a" stroke-width="1.4" stroke-dasharray="5,2" d="M203.86,-416C196.6,-414.42 189.26,-412.81 181.97,-411.22"/>
+<polygon fill="#8a8a8a" stroke="#8a8a8a" stroke-width="1.4" points="182.73,-408.7 174.84,-409.66 181.61,-413.82 182.73,-408.7"/>
+</g>
+<!-- e2 -->
+<g id="map&#45;1&#45;e2" class="node">
+<g id="a_map&#45;1&#45;e2"><a xlink:title="“because to get from the most advanced technology innovation towards something that&#39;s useful, that is functional in the school, there&#39;s so much work we need to do.”">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M594.11,-675.96C594.11,-675.96 431.44,-675.96 431.44,-675.96 425.44,-675.96 419.44,-669.96 419.44,-663.96 419.44,-663.96 419.44,-623 419.44,-623 419.44,-617 425.44,-611 431.44,-611 431.44,-611 594.11,-611 594.11,-611 600.11,-611 606.11,-617 606.11,-623 606.11,-623 606.11,-663.96 606.11,-663.96 606.11,-669.96 600.11,-675.96 594.11,-675.96"/>
+<text text-anchor="start" x="429.52" y="-662.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 7:47</text>
+<text text-anchor="start" x="429.52" y="-652.03" font-family="Helvetica,sans-Serif" font-size="11.00">Turning an advanced technological</text>
+<text text-anchor="start" x="429.52" y="-641.03" font-family="Helvetica,sans-Serif" font-size="11.00">innovation into something useful</text>
+<text text-anchor="start" x="429.52" y="-630.03" font-family="Helvetica,sans-Serif" font-size="11.00">and functional in a school</text>
+<text text-anchor="start" x="429.52" y="-619.03" font-family="Helvetica,sans-Serif" font-size="11.00">requires a great deal of work.</text>
+</a>
+</g>
+</g>
+<!-- e2&#45;&gt;c3 -->
+<g id="map&#45;1&#45;e2&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M428.49,-610.8C423.88,-607.9 419.45,-604.8 415.32,-601.48 370.03,-565.09 333.54,-507.66 313.03,-470.78"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="315.58,-469.97 309.67,-464.65 310.97,-472.49 315.58,-469.97"/>
+</g>
+<!-- c4 -->
+<g id="map&#45;1&#45;c4" class="node">
+<g id="a_map&#45;1&#45;c4"><a xlink:title="“turning those technical objects into functional infrastructure, and that&#39;s a critical step, whether it&#39;s for smart boards or now for the AI tools, that&#39;s the work we need to invest in and to, you know, at least first recognize the importance of”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M592.61,-591.46C592.61,-591.46 432.94,-591.46 432.94,-591.46 426.94,-591.46 420.94,-585.46 420.94,-579.46 420.94,-579.46 420.94,-527.5 420.94,-527.5 420.94,-521.5 426.94,-515.5 432.94,-515.5 432.94,-515.5 592.61,-515.5 592.61,-515.5 598.61,-515.5 604.61,-521.5 604.61,-527.5 604.61,-527.5 604.61,-579.46 604.61,-579.46 604.61,-585.46 598.61,-591.46 592.61,-591.46"/>
+<text text-anchor="start" x="431.02" y="-578.38" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 8:30</text>
+<text text-anchor="start" x="431.02" y="-567.53" font-family="Helvetica,sans-Serif" font-size="11.00">To make progress in using AI for</text>
+<text text-anchor="start" x="431.02" y="-556.53" font-family="Helvetica,sans-Serif" font-size="11.00">education, we must recognize and</text>
+<text text-anchor="start" x="431.02" y="-545.53" font-family="Helvetica,sans-Serif" font-size="11.00">invest in the work of turning</text>
+<text text-anchor="start" x="431.02" y="-534.53" font-family="Helvetica,sans-Serif" font-size="11.00">technical objects into functional</text>
+<text text-anchor="start" x="431.02" y="-523.53" font-family="Helvetica,sans-Serif" font-size="11.00">infrastructure.</text>
+</a>
+</g>
+</g>
+<!-- c4&#45;&gt;c3 -->
+<g id="map&#45;1&#45;c4&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M433.38,-515C427.25,-511.83 421.17,-508.63 415.32,-505.48 393.23,-493.58 369.27,-479.83 348.57,-467.69"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="350.14,-465.56 342.34,-464.02 347.47,-470.09 350.14,-465.56"/>
+</g>
+<!-- e3 -->
+<g id="map&#45;1&#45;e3" class="node">
+<g id="a_map&#45;1&#45;e3"><a xlink:title="“the new administration thought that it was a better idea to put teachers in charge and switch into a more demand driven philosophy for giving out the technology. So teachers would propose a project”">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M595.61,-495.46C595.61,-495.46 429.94,-495.46 429.94,-495.46 423.94,-495.46 417.94,-489.46 417.94,-483.46 417.94,-483.46 417.94,-387.5 417.94,-387.5 417.94,-381.5 423.94,-375.5 429.94,-375.5 429.94,-375.5 595.61,-375.5 595.61,-375.5 601.61,-375.5 607.61,-381.5 607.61,-387.5 607.61,-387.5 607.61,-483.46 607.61,-483.46 607.61,-489.46 601.61,-495.46 595.61,-495.46"/>
+<text text-anchor="start" x="428.02" y="-482.38" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 10:09</text>
+<text text-anchor="start" x="428.02" y="-471.53" font-family="Helvetica,sans-Serif" font-size="11.00">In Colombia, the national agency</text>
+<text text-anchor="start" x="428.02" y="-460.53" font-family="Helvetica,sans-Serif" font-size="11.00">Computers for Schools shifted from</text>
+<text text-anchor="start" x="428.02" y="-449.53" font-family="Helvetica,sans-Serif" font-size="11.00">a supply&#45;driven model using</text>
+<text text-anchor="start" x="428.02" y="-438.53" font-family="Helvetica,sans-Serif" font-size="11.00">spreadsheets to a demand&#45;driven</text>
+<text text-anchor="start" x="428.02" y="-427.53" font-family="Helvetica,sans-Serif" font-size="11.00">model where teachers propose</text>
+<text text-anchor="start" x="428.02" y="-416.53" font-family="Helvetica,sans-Serif" font-size="11.00">projects, such as transmedia</text>
+<text text-anchor="start" x="428.02" y="-405.53" font-family="Helvetica,sans-Serif" font-size="11.00">projects to rescue an endangered</text>
+<text text-anchor="start" x="428.02" y="-394.53" font-family="Helvetica,sans-Serif" font-size="11.00">language, and request the specific</text>
+<text text-anchor="start" x="428.02" y="-383.53" font-family="Helvetica,sans-Serif" font-size="11.00">technology they need.</text>
+</a>
+</g>
+</g>
+<!-- e3&#45;&gt;c3 -->
+<g id="map&#45;1&#45;e3&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M417.58,-435.48C409.53,-435.48 401.37,-435.48 393.28,-435.48"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="393.46,-432.86 385.96,-435.48 393.46,-438.11 393.46,-432.86"/>
+</g>
+<!-- e4 -->
+<g id="map&#45;1&#45;e4" class="node">
+<g id="a_map&#45;1&#45;e4"><a xlink:title="“And what we saw was that it is a whole complex system of things around the implementation of that technology in the project. And it&#39;s not just about the devices.” &#160;(ASR: &#39;computer for schools national agents&#39; read as &#39;Computers for Schools&#39;)">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M594.11,-921.96C594.11,-921.96 431.44,-921.96 431.44,-921.96 425.44,-921.96 419.44,-915.96 419.44,-909.96 419.44,-909.96 419.44,-803 419.44,-803 419.44,-797 425.44,-791 431.44,-791 431.44,-791 594.11,-791 594.11,-791 600.11,-791 606.11,-797 606.11,-803 606.11,-803 606.11,-909.96 606.11,-909.96 606.11,-915.96 600.11,-921.96 594.11,-921.96"/>
+<text text-anchor="start" x="429.52" y="-908.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 12:35</text>
+<text text-anchor="start" x="429.52" y="-898.03" font-family="Helvetica,sans-Serif" font-size="11.00">A three&#45;stage testbed with</text>
+<text text-anchor="start" x="429.52" y="-887.03" font-family="Helvetica,sans-Serif" font-size="11.00">Colombia&#39;s Computers for Schools</text>
+<text text-anchor="start" x="429.52" y="-876.03" font-family="Helvetica,sans-Serif" font-size="11.00">showed that implementing</text>
+<text text-anchor="start" x="429.52" y="-865.03" font-family="Helvetica,sans-Serif" font-size="11.00">technology requires a complex</text>
+<text text-anchor="start" x="429.52" y="-854.03" font-family="Helvetica,sans-Serif" font-size="11.00">system—including power, internet,</text>
+<text text-anchor="start" x="429.52" y="-843.03" font-family="Helvetica,sans-Serif" font-size="11.00">teacher professional development,</text>
+<text text-anchor="start" x="429.52" y="-832.03" font-family="Helvetica,sans-Serif" font-size="11.00">scheduling, and family</text>
+<text text-anchor="start" x="429.52" y="-821.03" font-family="Helvetica,sans-Serif" font-size="11.00">involvement—rather than just</text>
+<text text-anchor="start" x="429.52" y="-810.03" font-family="Helvetica,sans-Serif" font-size="11.00">devices, which changed how the</text>
+<text text-anchor="start" x="429.52" y="-799.03" font-family="Helvetica,sans-Serif" font-size="11.00">agency operates.</text>
+</a>
+</g>
+</g>
+<!-- e4&#45;&gt;c2 -->
+<g id="map&#45;1&#45;e4&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M419.16,-830.01C411.12,-827.71 402.97,-825.38 394.89,-823.07"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="395.76,-820.59 387.83,-821.05 394.32,-825.64 395.76,-820.59"/>
+</g>
+<!-- c5 -->
+<g id="map&#45;1&#45;c5" class="node">
+<g id="a_map&#45;1&#45;c5"><a xlink:title="“The noun to verb switch is like this kind of view of going from passivity to activity, that we have something to do here, that we want to shape the way this this world works.”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M589.98,-355.46C589.98,-355.46 435.57,-355.46 435.57,-355.46 429.57,-355.46 423.57,-349.46 423.57,-343.46 423.57,-343.46 423.57,-291.5 423.57,-291.5 423.57,-285.5 429.57,-279.5 435.57,-279.5 435.57,-279.5 589.98,-279.5 589.98,-279.5 595.98,-279.5 601.98,-285.5 601.98,-291.5 601.98,-291.5 601.98,-343.46 601.98,-343.46 601.98,-349.46 595.98,-355.46 589.98,-355.46"/>
+<text text-anchor="start" x="433.65" y="-342.38" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 13:24</text>
+<text text-anchor="start" x="433.65" y="-331.53" font-family="Helvetica,sans-Serif" font-size="11.00">Shifting from thinking of</text>
+<text text-anchor="start" x="433.65" y="-320.53" font-family="Helvetica,sans-Serif" font-size="11.00">infrastructure as a noun to a verb</text>
+<text text-anchor="start" x="433.65" y="-309.53" font-family="Helvetica,sans-Serif" font-size="11.00">represents moving from passivity</text>
+<text text-anchor="start" x="433.65" y="-298.53" font-family="Helvetica,sans-Serif" font-size="11.00">to activity, where people actively</text>
+<text text-anchor="start" x="433.65" y="-287.53" font-family="Helvetica,sans-Serif" font-size="11.00">shape how the world works.</text>
+</a>
+</g>
+</g>
+<!-- c5&#45;&gt;c3 -->
+<g id="map&#45;1&#45;c5&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M429.45,-355.74C424.55,-358.85 419.8,-362.1 415.32,-365.48 399.51,-377.43 401.56,-387.11 385.32,-398.48 382.82,-400.23 380.22,-401.92 377.55,-403.54"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="376.41,-401.17 371.21,-407.18 379.02,-405.73 376.41,-401.17"/>
+</g>
+<!-- c6 -->
+<g id="map&#45;1&#45;c6" class="node">
+<g id="a_map&#45;1&#45;c6"><a xlink:title="“infrastructuring to me is a lot about how we, our questions about infrastructure is about how we build sustainability.”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M371.07,-388.96C371.07,-388.96 216.66,-388.96 216.66,-388.96 210.66,-388.96 204.66,-382.96 204.66,-376.96 204.66,-376.96 204.66,-314 204.66,-314 204.66,-308 210.66,-302 216.66,-302 216.66,-302 371.07,-302 371.07,-302 377.07,-302 383.07,-308 383.07,-314 383.07,-314 383.07,-376.96 383.07,-376.96 383.07,-382.96 377.07,-388.96 371.07,-388.96"/>
+<text text-anchor="start" x="214.74" y="-375.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 14:17</text>
+<text text-anchor="start" x="214.74" y="-365.03" font-family="Helvetica,sans-Serif" font-size="11.00">Thinking about infrastructure in</text>
+<text text-anchor="start" x="214.74" y="-354.03" font-family="Helvetica,sans-Serif" font-size="11.00">education, or infrastructuring, is</text>
+<text text-anchor="start" x="214.74" y="-343.03" font-family="Helvetica,sans-Serif" font-size="11.00">largely about how to build</text>
+<text text-anchor="start" x="214.74" y="-332.03" font-family="Helvetica,sans-Serif" font-size="11.00">sustainable change that lasts</text>
+<text text-anchor="start" x="214.74" y="-321.03" font-family="Helvetica,sans-Serif" font-size="11.00">after researchers or interventions</text>
+<text text-anchor="start" x="214.74" y="-310.03" font-family="Helvetica,sans-Serif" font-size="11.00">leave.</text>
+</a>
+</g>
+</g>
+<!-- c6&#45;&gt;q1 -->
+<g id="map&#45;1&#45;c6&#45;edge" class="edge">
+<path fill="none" stroke="#8a8a8a" stroke-width="1.4" stroke-dasharray="5,2" d="M204.45,-364.83C196.86,-366.49 189.17,-368.17 181.53,-369.84"/>
+<polygon fill="#8a8a8a" stroke="#8a8a8a" stroke-width="1.4" points="181.44,-367.17 174.68,-371.34 182.57,-372.3 181.44,-367.17"/>
+</g>
+<!-- c7 -->
+<g id="map&#45;1&#45;c7" class="node">
+<g id="a_map&#45;1&#45;c7"><a xlink:title="“I like to see them as both visible and invisible... Those are social and relational aspects of the infrastructure, which are often very deeply connected to the visible infrastructures.”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M588.48,-771.46C588.48,-771.46 437.07,-771.46 437.07,-771.46 431.07,-771.46 425.07,-765.46 425.07,-759.46 425.07,-759.46 425.07,-707.5 425.07,-707.5 425.07,-701.5 431.07,-695.5 437.07,-695.5 437.07,-695.5 588.48,-695.5 588.48,-695.5 594.48,-695.5 600.48,-701.5 600.48,-707.5 600.48,-707.5 600.48,-759.46 600.48,-759.46 600.48,-765.46 594.48,-771.46 588.48,-771.46"/>
+<text text-anchor="start" x="435.15" y="-758.38" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 14:35</text>
+<text text-anchor="start" x="435.15" y="-747.53" font-family="Helvetica,sans-Serif" font-size="11.00">Infrastructure consists of both</text>
+<text text-anchor="start" x="435.15" y="-736.53" font-family="Helvetica,sans-Serif" font-size="11.00">visible elements and invisible</text>
+<text text-anchor="start" x="435.15" y="-725.53" font-family="Helvetica,sans-Serif" font-size="11.00">social and relational aspects that</text>
+<text text-anchor="start" x="435.15" y="-714.53" font-family="Helvetica,sans-Serif" font-size="11.00">are deeply interconnected, often</text>
+<text text-anchor="start" x="435.15" y="-703.53" font-family="Helvetica,sans-Serif" font-size="11.00">in unexpected ways.</text>
+</a>
+</g>
+</g>
+<!-- c7&#45;&gt;c2 -->
+<g id="map&#45;1&#45;c7&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M424.8,-757.94C414.96,-760.71 404.88,-763.54 394.9,-766.35"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="394.31,-763.79 387.8,-768.34 395.73,-768.84 394.31,-763.79"/>
+</g>
+<!-- e5 -->
+<g id="map&#45;1&#45;e5" class="node">
+<g id="a_map&#45;1&#45;e5"><a xlink:title="“if we have a culture where people really respect time, and of course, all cultures are different, some are more punctual, some are less, that might have an effect on people honking in the morning when people are driving to work.”">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M813.76,-837.96C813.76,-837.96 658.6,-837.96 658.6,-837.96 652.6,-837.96 646.6,-831.96 646.6,-825.96 646.6,-825.96 646.6,-763 646.6,-763 646.6,-757 652.6,-751 658.6,-751 658.6,-751 813.76,-751 813.76,-751 819.76,-751 825.76,-757 825.76,-763 825.76,-763 825.76,-825.96 825.76,-825.96 825.76,-831.96 819.76,-837.96 813.76,-837.96"/>
+<text text-anchor="start" x="656.68" y="-824.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 14:49</text>
+<text text-anchor="start" x="656.68" y="-814.03" font-family="Helvetica,sans-Serif" font-size="11.00">Cultural attitudes toward</text>
+<text text-anchor="start" x="656.68" y="-803.03" font-family="Helvetica,sans-Serif" font-size="11.00">punctuality can affect whether</text>
+<text text-anchor="start" x="656.68" y="-792.03" font-family="Helvetica,sans-Serif" font-size="11.00">people honk while driving to work</text>
+<text text-anchor="start" x="656.68" y="-781.03" font-family="Helvetica,sans-Serif" font-size="11.00">in the morning, illustrating how</text>
+<text text-anchor="start" x="656.68" y="-770.03" font-family="Helvetica,sans-Serif" font-size="11.00">social norms connect to physical</text>
+<text text-anchor="start" x="656.68" y="-759.03" font-family="Helvetica,sans-Serif" font-size="11.00">road infrastructure.</text>
+</a>
+</g>
+</g>
+<!-- e5&#45;&gt;c7 -->
+<g id="map&#45;1&#45;e5&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M646.4,-770.02C634.42,-766.72 622.08,-763.32 609.97,-759.98"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="610.74,-757.47 602.82,-758.01 609.35,-762.53 610.74,-757.47"/>
+</g>
+<!-- c8 -->
+<g id="map&#45;1&#45;c8" class="node">
+<g id="a_map&#45;1&#45;c8"><a xlink:title="“internet is not a tool, even though I&#39;m sure some people thought it was a tool to get us to write letters faster. And similarly, like AI is not, is limiting to think of it just as a tool.”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M363.57,-282.46C363.57,-282.46 224.16,-282.46 224.16,-282.46 218.16,-282.46 212.16,-276.46 212.16,-270.46 212.16,-270.46 212.16,-218.5 212.16,-218.5 212.16,-212.5 218.16,-206.5 224.16,-206.5 224.16,-206.5 363.57,-206.5 363.57,-206.5 369.57,-206.5 375.57,-212.5 375.57,-218.5 375.57,-218.5 375.57,-270.46 375.57,-270.46 375.57,-276.46 369.57,-282.46 363.57,-282.46"/>
+<text text-anchor="start" x="222.24" y="-269.38" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 15:53</text>
+<text text-anchor="start" x="222.24" y="-258.53" font-family="Helvetica,sans-Serif" font-size="11.00">It is limiting to think of AI</text>
+<text text-anchor="start" x="222.24" y="-247.53" font-family="Helvetica,sans-Serif" font-size="11.00">merely as a tool, just as it was</text>
+<text text-anchor="start" x="222.24" y="-236.53" font-family="Helvetica,sans-Serif" font-size="11.00">limiting to think of the internet</text>
+<text text-anchor="start" x="222.24" y="-225.53" font-family="Helvetica,sans-Serif" font-size="11.00">merely as a tool for writing</text>
+<text text-anchor="start" x="222.24" y="-214.53" font-family="Helvetica,sans-Serif" font-size="11.00">letters faster.</text>
+</a>
+</g>
+</g>
+<!-- c8&#45;&gt;q1 -->
+<g id="map&#45;1&#45;c8&#45;edge" class="edge">
+<path fill="none" stroke="#8a8a8a" stroke-width="1.4" stroke-dasharray="5,2" d="M217.58,-282.79C212.37,-285.94 207.26,-289.18 202.41,-292.48 179.09,-308.31 155.08,-328.09 135.05,-345.72"/>
+<polygon fill="#8a8a8a" stroke="#8a8a8a" stroke-width="1.4" points="133.31,-343.76 129.45,-350.71 136.8,-347.69 133.31,-343.76"/>
+</g>
+<!-- e6 -->
+<g id="map&#45;1&#45;e6" class="node">
+<g id="a_map&#45;1&#45;e6"><a xlink:title="“we&#39;ve looked across different infrastructural dimensions, epistemic and how people have teacher, maker education teachers think about or everyone that&#39;s involved think about, you know, what is, what does it mean to, to learn”">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M820.14,-731.46C820.14,-731.46 652.23,-731.46 652.23,-731.46 646.23,-731.46 640.23,-725.46 640.23,-719.46 640.23,-719.46 640.23,-623.5 640.23,-623.5 640.23,-617.5 646.23,-611.5 652.23,-611.5 652.23,-611.5 820.14,-611.5 820.14,-611.5 826.14,-611.5 832.14,-617.5 832.14,-623.5 832.14,-623.5 832.14,-719.46 832.14,-719.46 832.14,-725.46 826.14,-731.46 820.14,-731.46"/>
+<text text-anchor="start" x="650.31" y="-718.38" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 17:44</text>
+<text text-anchor="start" x="650.31" y="-707.53" font-family="Helvetica,sans-Serif" font-size="11.00">In a maker education project in</text>
+<text text-anchor="start" x="650.31" y="-696.53" font-family="Helvetica,sans-Serif" font-size="11.00">Israel, researchers adapted Bodong</text>
+<text text-anchor="start" x="650.31" y="-685.53" font-family="Helvetica,sans-Serif" font-size="11.00">Chen&#39;s framework to examine</text>
+<text text-anchor="start" x="650.31" y="-674.53" font-family="Helvetica,sans-Serif" font-size="11.00">different infrastructural</text>
+<text text-anchor="start" x="650.31" y="-663.53" font-family="Helvetica,sans-Serif" font-size="11.00">dimensions, including epistemic</text>
+<text text-anchor="start" x="650.31" y="-652.53" font-family="Helvetica,sans-Serif" font-size="11.00">questions about what it means to</text>
+<text text-anchor="start" x="650.31" y="-641.53" font-family="Helvetica,sans-Serif" font-size="11.00">learn and whether constructionist</text>
+<text text-anchor="start" x="650.31" y="-630.53" font-family="Helvetica,sans-Serif" font-size="11.00">thinking is an accepted norm in</text>
+<text text-anchor="start" x="650.31" y="-619.53" font-family="Helvetica,sans-Serif" font-size="11.00">traditional education.</text>
+</a>
+</g>
+</g>
+<!-- e6&#45;&gt;c7 -->
+<g id="map&#45;1&#45;e6&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M640,-698.13C630.04,-700.92 619.91,-703.76 609.94,-706.55"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="609.39,-703.98 602.88,-708.53 610.81,-709.04 609.39,-703.98"/>
+</g>
+<!-- e8 -->
+<g id="map&#45;1&#45;e8" class="node">
+<g id="a_map&#45;1&#45;e8"><a xlink:title="“P as planning for possible points of infrastructure. And as your time just described, the force is to rally for coherence making activity... orchestrating for meta design and capacity building... and also evaluating infrastructure continuously.” &#160;(ASR: &#39;your time&#39; read as &#39;Yotam&#39;; &#39;the force&#39; read as &#39;the fourth&#39;)">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M598.23,-259.96C598.23,-259.96 427.32,-259.96 427.32,-259.96 421.32,-259.96 415.32,-253.96 415.32,-247.96 415.32,-247.96 415.32,-141 415.32,-141 415.32,-135 421.32,-129 427.32,-129 427.32,-129 598.23,-129 598.23,-129 604.23,-129 610.23,-135 610.23,-141 610.23,-141 610.23,-247.96 610.23,-247.96 610.23,-253.96 604.23,-259.96 598.23,-259.96"/>
+<text text-anchor="start" x="425.4" y="-246.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 20:40</text>
+<text text-anchor="start" x="425.4" y="-236.03" font-family="Helvetica,sans-Serif" font-size="11.00">The remaining action areas in</text>
+<text text-anchor="start" x="425.4" y="-225.03" font-family="Helvetica,sans-Serif" font-size="11.00">Bodong Chen&#39;s IMPROV framework</text>
+<text text-anchor="start" x="425.4" y="-214.03" font-family="Helvetica,sans-Serif" font-size="11.00">include planning for possible</text>
+<text text-anchor="start" x="425.4" y="-203.03" font-family="Helvetica,sans-Serif" font-size="11.00">points of infrastructure, rallying</text>
+<text text-anchor="start" x="425.4" y="-192.03" font-family="Helvetica,sans-Serif" font-size="11.00">for coherence&#45;making with existing</text>
+<text text-anchor="start" x="425.4" y="-181.03" font-family="Helvetica,sans-Serif" font-size="11.00">infrastructure, orchestrating for</text>
+<text text-anchor="start" x="425.4" y="-170.03" font-family="Helvetica,sans-Serif" font-size="11.00">meta&#45;design and capacity building</text>
+<text text-anchor="start" x="425.4" y="-159.03" font-family="Helvetica,sans-Serif" font-size="11.00">for sustainability, and</text>
+<text text-anchor="start" x="425.4" y="-148.03" font-family="Helvetica,sans-Serif" font-size="11.00">continuously evaluating</text>
+<text text-anchor="start" x="425.4" y="-137.03" font-family="Helvetica,sans-Serif" font-size="11.00">infrastructure.</text>
+</a>
+</g>
+</g>
+<!-- e8&#45;&gt;c3 -->
+<g id="map&#45;1&#45;e8&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M421.82,-260.33C419.5,-263.3 417.32,-266.35 415.32,-269.48 383.6,-319.06 423.49,-353.67 385.32,-398.48 384.26,-399.72 383.15,-400.93 382,-402.09"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="380.43,-399.97 376.57,-406.91 383.92,-403.9 380.43,-399.97"/>
+</g>
+<!-- e7 -->
+<g id="map&#45;1&#45;e7" class="node">
+<g id="a_map&#45;1&#45;e7"><a xlink:title="“it&#39;s called Improve... it involves a few different, what we call action area. They&#39;re not a sequence, but they&#39;re action area that we can take to really do the verb version of infrastructuring, which involves identifying key social actors” &#160;(ASR: &#39;Improve&#39; read as &#39;IMPROV&#39;)">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M598.23,-108.96C598.23,-108.96 427.32,-108.96 427.32,-108.96 421.32,-108.96 415.32,-102.96 415.32,-96.96 415.32,-96.96 415.32,-12 415.32,-12 415.32,-6 421.32,0 427.32,0 427.32,0 598.23,0 598.23,0 604.23,0 610.23,-6 610.23,-12 610.23,-12 610.23,-96.96 610.23,-96.96 610.23,-102.96 604.23,-108.96 598.23,-108.96"/>
+<text text-anchor="start" x="425.4" y="-95.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE</text>
+<text text-anchor="start" x="425.4" y="-85.03" font-family="Helvetica,sans-Serif" font-size="11.00">Bodong Chen&#39;s IMPROV framework</text>
+<text text-anchor="start" x="425.4" y="-74.03" font-family="Helvetica,sans-Serif" font-size="11.00">outlines non&#45;sequential action</text>
+<text text-anchor="start" x="425.4" y="-63.03" font-family="Helvetica,sans-Serif" font-size="11.00">areas for practicing</text>
+<text text-anchor="start" x="425.4" y="-52.03" font-family="Helvetica,sans-Serif" font-size="11.00">infrastructuring as a verb,</text>
+<text text-anchor="start" x="425.4" y="-41.03" font-family="Helvetica,sans-Serif" font-size="11.00">including identifying key social</text>
+<text text-anchor="start" x="425.4" y="-30.03" font-family="Helvetica,sans-Serif" font-size="11.00">actors or design challenges (I)</text>
+<text text-anchor="start" x="425.4" y="-19.03" font-family="Helvetica,sans-Serif" font-size="11.00">and making visible existing</text>
+<text text-anchor="start" x="425.4" y="-8.03" font-family="Helvetica,sans-Serif" font-size="11.00">infrastructure to build upon (M).</text>
+</a>
+</g>
+</g>
+<!-- e7&#45;&gt;c3 -->
+<g id="map&#45;1&#45;e7&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M422.69,-109.06C419.99,-112.37 417.51,-115.85 415.32,-119.48 350.94,-226.29 460.28,-298.81 385.32,-398.48 384.57,-399.47 383.8,-400.44 382.99,-401.38"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="381.23,-399.42 377.79,-406.59 384.94,-403.14 381.23,-399.42"/>
+</g>
+</g>
+</svg>
+</figure>
+<details><summary>Quotes and timestamps (16)</summary><ul class="items"><li id="q1"><span class="chip question">Question</span> What does it mean to think of AI as infrastructure, and specifically as infrastructure as a verb, in education rather than just as a tool? <span class="when meta">4:51</span><div class="quote">“What do you mean by infrastructure? And what do you mean by infrastructure as a verb in education?”</div></li><li id="c2"><span class="chip claim">Claim</span> In education, the concept of infrastructure needs to be broader than just technical objects like wires and bridges. <span class="when meta">6:29</span><div class="meta">answers: “What does it mean to think of AI as infrastructure, and specificall...”</div><div class="quote">“for me as an educational researcher, I think the idea of infrastructure need to be broader, need to go beyond technical objects like wires and bridges.”</div></li><li id="e1"><span class="chip evidence">Evidence</span> Learning scientist Bill Penuel wrote that educational infrastructure includes school schedules, class rosters, district policies, curriculum standards, school structures, and teacher professional development programs, because they keep education running. <span class="when meta">7:01</span><div class="meta">supports: “In education, the concept of infrastructure needs to be broader tha...”</div><div class="quote">“for Bill, for example, he wrote about infrastructure in education, including school schedules or class roasters or district policy, curriculum standards or school structures and teacher PD programs, because those things... keep education running.”</div><div class="meta">Caption repair: &#x27;Bill Peniel&#x27; read as &#x27;Bill Penuel&#x27;; &#x27;roasters&#x27; read as &#x27;rosters&#x27;</div></li><li id="c3"><span class="chip claim">Claim</span> Infrastructure in education should be thought of as a verb rather than a noun. <span class="when meta">7:47</span><div class="meta">answers: “What does it mean to think of AI as infrastructure, and specificall...”</div><div class="quote">“this leads to the idea of infrastructure should not be a noun”</div></li><li id="e2"><span class="chip evidence">Evidence</span> Turning an advanced technological innovation into something useful and functional in a school requires a great deal of work. <span class="when meta">7:47</span><div class="meta">supports: “Infrastructure in education should be thought of as a verb rather t...”</div><div class="quote">“because to get from the most advanced technology innovation towards something that&#x27;s useful, that is functional in the school, there&#x27;s so much work we need to do.”</div></li><li id="c4"><span class="chip claim">Claim</span> To make progress in using AI for education, we must recognize and invest in the work of turning technical objects into functional infrastructure. <span class="when meta">8:30</span><div class="meta">supports: “Infrastructure in education should be thought of as a verb rather t...”</div><div class="quote">“turning those technical objects into functional infrastructure, and that&#x27;s a critical step, whether it&#x27;s for smart boards or now for the AI tools, that&#x27;s the work we need to invest in and to, you know, at least first recognize the importance of”</div></li><li id="e3"><span class="chip evidence">Evidence</span> In Colombia, the national agency Computers for Schools shifted from a supply-driven model using spreadsheets to a demand-driven model where teachers propose projects, such as transmedia projects to rescue an endangered language, and request the specific technology they need. <span class="when meta">10:09</span><div class="meta">supports: “Infrastructure in education should be thought of as a verb rather t...”</div><div class="quote">“the new administration thought that it was a better idea to put teachers in charge and switch into a more demand driven philosophy for giving out the technology. So teachers would propose a project”</div></li><li id="e4"><span class="chip evidence">Evidence</span> A three-stage testbed with Colombia&#x27;s Computers for Schools showed that implementing technology requires a complex system—including power, internet, teacher professional development, scheduling, and family involvement—rather than just devices, which changed how the agency operates. <span class="when meta">12:35</span><div class="meta">supports: “In education, the concept of infrastructure needs to be broader tha...”</div><div class="quote">“And what we saw was that it is a whole complex system of things around the implementation of that technology in the project. And it&#x27;s not just about the devices.”</div><div class="meta">Caption repair: &#x27;computer for schools national agents&#x27; read as &#x27;Computers for Schools&#x27;</div></li><li id="c5"><span class="chip claim">Claim</span> Shifting from thinking of infrastructure as a noun to a verb represents moving from passivity to activity, where people actively shape how the world works. <span class="when meta">13:24</span><div class="meta">supports: “Infrastructure in education should be thought of as a verb rather t...”</div><div class="quote">“The noun to verb switch is like this kind of view of going from passivity to activity, that we have something to do here, that we want to shape the way this this world works.”</div></li><li id="c6"><span class="chip claim">Claim</span> Thinking about infrastructure in education, or infrastructuring, is largely about how to build sustainable change that lasts after researchers or interventions leave. <span class="when meta">14:17</span><div class="meta">answers: “What does it mean to think of AI as infrastructure, and specificall...”</div><div class="quote">“infrastructuring to me is a lot about how we, our questions about infrastructure is about how we build sustainability.”</div></li><li id="c7"><span class="chip claim">Claim</span> Infrastructure consists of both visible elements and invisible social and relational aspects that are deeply interconnected, often in unexpected ways. <span class="when meta">14:35</span><div class="meta">supports: “In education, the concept of infrastructure needs to be broader tha...”</div><div class="quote">“I like to see them as both visible and invisible... Those are social and relational aspects of the infrastructure, which are often very deeply connected to the visible infrastructures.”</div></li><li id="e5"><span class="chip evidence">Evidence</span> Cultural attitudes toward punctuality can affect whether people honk while driving to work in the morning, illustrating how social norms connect to physical road infrastructure. <span class="when meta">14:49</span><div class="meta">supports: “Infrastructure consists of both visible elements and invisible soci...”</div><div class="quote">“if we have a culture where people really respect time, and of course, all cultures are different, some are more punctual, some are less, that might have an effect on people honking in the morning when people are driving to work.”</div></li><li id="c8"><span class="chip claim">Claim</span> It is limiting to think of AI merely as a tool, just as it was limiting to think of the internet merely as a tool for writing letters faster. <span class="when meta">15:53</span><div class="meta">answers: “What does it mean to think of AI as infrastructure, and specificall...”</div><div class="quote">“internet is not a tool, even though I&#x27;m sure some people thought it was a tool to get us to write letters faster. And similarly, like AI is not, is limiting to think of it just as a tool.”</div></li><li id="e6"><span class="chip evidence">Evidence</span> In a maker education project in Israel, researchers adapted Bodong Chen&#x27;s framework to examine different infrastructural dimensions, including epistemic questions about what it means to learn and whether constructionist thinking is an accepted norm in traditional education. <span class="when meta">17:44</span><div class="meta">supports: “Infrastructure consists of both visible elements and invisible soci...”</div><div class="quote">“we&#x27;ve looked across different infrastructural dimensions, epistemic and how people have teacher, maker education teachers think about or everyone that&#x27;s involved think about, you know, what is, what does it mean to, to learn”</div></li><li id="e8"><span class="chip evidence">Evidence</span> The remaining action areas in Bodong Chen&#x27;s IMPROV framework include planning for possible points of infrastructure, rallying for coherence-making with existing infrastructure, orchestrating for meta-design and capacity building for sustainability, and continuously evaluating infrastructure. <span class="when meta">20:40</span><div class="meta">supports: “Infrastructure in education should be thought of as a verb rather t...”</div><div class="quote">“P as planning for possible points of infrastructure. And as your time just described, the force is to rally for coherence making activity... orchestrating for meta design and capacity building... and also evaluating infrastructure continuously.”</div><div class="meta">Caption repair: &#x27;your time&#x27; read as &#x27;Yotam&#x27;; &#x27;the force&#x27; read as &#x27;the fourth&#x27;</div></li><li id="e7"><span class="chip evidence">Evidence</span> Bodong Chen&#x27;s IMPROV framework outlines non-sequential action areas for practicing infrastructuring as a verb, including identifying key social actors or design challenges (I) and making visible existing infrastructure to build upon (M). <div class="meta">supports: “Infrastructure in education should be thought of as a verb rather t...”</div><div class="quote">“it&#x27;s called Improve... it involves a few different, what we call action area. They&#x27;re not a sequence, but they&#x27;re action area that we can take to really do the verb version of infrastructuring, which involves identifying key social actors”</div><div class="meta">Caption repair: &#x27;Improve&#x27; read as &#x27;IMPROV&#x27;</div></li></ul></details>
+<h3 id="map-2">A good place to start infrastructuring is to bring together different stakeholders who are not currently talking to each other, identify where the gaps and successes are, and work together to address those gaps.<span class="when meta">19:07</span></h3>
+<figure class="argmap wide"><svg width="759pt" height="249pt"
+ viewBox="0.00 0.00 759.16 248.92" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 230.92)">
+<g id="a_graph0"><a xlink:title=" ">
+<polygon fill="white" stroke="none" points="-18,18 -18,-230.92 741.16,-230.92 741.16,18 -18,18"/>
+</a>
+</g>
+<!-- c10 -->
+<g id="map&#45;2&#45;c10" class="node">
+<g id="a_map&#45;2&#45;c10"><a xlink:title="“one place to start is to get people involved, that aren&#39;t necessarily in a conversation, in a conversation, that aren&#39;t necessarily talking to each other, and then to identify where the gaps are”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M464.53,-212.92C464.53,-212.92 262.12,-212.92 262.12,-212.92 256.12,-212.92 250.12,-206.92 250.12,-200.92 250.12,-200.92 250.12,-148.96 250.12,-148.96 250.12,-142.96 256.12,-136.96 262.12,-136.96 262.12,-136.96 464.53,-136.96 464.53,-136.96 470.53,-136.96 476.53,-142.96 476.53,-148.96 476.53,-148.96 476.53,-200.92 476.53,-200.92 476.53,-206.92 470.53,-212.92 464.53,-212.92"/>
+<text text-anchor="start" x="260.2" y="-199.84" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 19:07</text>
+<text text-anchor="start" x="260.2" y="-188.99" font-family="Helvetica,sans-Serif" font-size="11.00">A good place to start infrastructuring is to</text>
+<text text-anchor="start" x="260.2" y="-177.99" font-family="Helvetica,sans-Serif" font-size="11.00">bring together different stakeholders who</text>
+<text text-anchor="start" x="260.2" y="-166.99" font-family="Helvetica,sans-Serif" font-size="11.00">are not currently talking to each other,</text>
+<text text-anchor="start" x="260.2" y="-155.99" font-family="Helvetica,sans-Serif" font-size="11.00">identify where the gaps and successes are,</text>
+<text text-anchor="start" x="260.2" y="-144.99" font-family="Helvetica,sans-Serif" font-size="11.00">and work together to address those gaps.</text>
+</a>
+</g>
+</g>
+<!-- e11 -->
+<g id="map&#45;2&#45;e11" class="node">
+<g id="a_map&#45;2&#45;e11"><a xlink:title="“We have worked with the Dominican Republic government in developing an AI planning tool, lesson planning tool for their teachers... bring the users into the conversation and start asking the teachers, the school principals, the families, where are your pain points?”">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M216.66,-97.96C216.66,-97.96 12,-97.96 12,-97.96 6,-97.96 0,-91.96 0,-85.96 0,-85.96 0,-12 0,-12 0,-6 6,0 12,0 12,0 216.66,0 216.66,0 222.66,0 228.66,-6 228.66,-12 228.66,-12 228.66,-85.96 228.66,-85.96 228.66,-91.96 222.66,-97.96 216.66,-97.96"/>
+<text text-anchor="start" x="10.08" y="-84.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 25:19</text>
+<text text-anchor="start" x="10.08" y="-74.03" font-family="Helvetica,sans-Serif" font-size="11.00">When developing an AI lesson planning tool</text>
+<text text-anchor="start" x="10.08" y="-63.03" font-family="Helvetica,sans-Serif" font-size="11.00">with the Dominican Republic government,</text>
+<text text-anchor="start" x="10.08" y="-52.03" font-family="Helvetica,sans-Serif" font-size="11.00">Fernando&#39;s team used a design&#45;thinking</text>
+<text text-anchor="start" x="10.08" y="-41.03" font-family="Helvetica,sans-Serif" font-size="11.00">approach to ask teachers, principals, and</text>
+<text text-anchor="start" x="10.08" y="-30.03" font-family="Helvetica,sans-Serif" font-size="11.00">families about their pain points, which</text>
+<text text-anchor="start" x="10.08" y="-19.03" font-family="Helvetica,sans-Serif" font-size="11.00">revealed that teachers needed help lesson</text>
+<text text-anchor="start" x="10.08" y="-8.03" font-family="Helvetica,sans-Serif" font-size="11.00">planning for a new government curriculum.</text>
+</a>
+</g>
+</g>
+<!-- e11&#45;&gt;c10 -->
+<g id="map&#45;2&#45;e11&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M211.67,-98.44C234.19,-109.65 257.95,-121.48 279.82,-132.36"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="278.64,-134.71 286.52,-135.7 280.98,-130.01 278.64,-134.71"/>
+<text text-anchor="middle" x="270.99" y="-113.88" font-family="Helvetica,sans-Serif" font-size="8.50" fill="#777777"> supports</text>
+</g>
+<!-- e12 -->
+<g id="map&#45;2&#45;e12" class="node">
+<g id="a_map&#45;2&#45;e12"><a xlink:title="“we created a tool that helps them adapt the lessons the government gives them and put it in the exact format that they need for their supervisor... students in their treatment schools had actually improved in their math scores in a significant matter”">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M465.66,-97.96C465.66,-97.96 261,-97.96 261,-97.96 255,-97.96 249,-91.96 249,-85.96 249,-85.96 249,-12 249,-12 249,-6 255,0 261,0 261,0 465.66,0 465.66,0 471.66,0 477.66,-6 477.66,-12 477.66,-12 477.66,-85.96 477.66,-85.96 477.66,-91.96 471.66,-97.96 465.66,-97.96"/>
+<text text-anchor="start" x="259.08" y="-84.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 26:58</text>
+<text text-anchor="start" x="259.08" y="-74.03" font-family="Helvetica,sans-Serif" font-size="11.00">An AI lesson&#45;planning tool created for</text>
+<text text-anchor="start" x="259.08" y="-63.03" font-family="Helvetica,sans-Serif" font-size="11.00">Dominican Republic teachers to adapt</text>
+<text text-anchor="start" x="259.08" y="-52.03" font-family="Helvetica,sans-Serif" font-size="11.00">government lessons and format required</text>
+<text text-anchor="start" x="259.08" y="-41.03" font-family="Helvetica,sans-Serif" font-size="11.00">paperwork saw wide adoption, and an</text>
+<text text-anchor="start" x="259.08" y="-30.03" font-family="Helvetica,sans-Serif" font-size="11.00">independent study after one year found that</text>
+<text text-anchor="start" x="259.08" y="-19.03" font-family="Helvetica,sans-Serif" font-size="11.00">students in treatment schools significantly</text>
+<text text-anchor="start" x="259.08" y="-8.03" font-family="Helvetica,sans-Serif" font-size="11.00">improved their math scores.</text>
+</a>
+</g>
+</g>
+<!-- e12&#45;&gt;c10 -->
+<g id="map&#45;2&#45;e12&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M363.33,-98.26C363.33,-107.75 363.33,-117.68 363.33,-127.12"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="360.71,-127.11 363.33,-134.61 365.96,-127.11 360.71,-127.11"/>
+<text text-anchor="middle" x="380.58" y="-113.88" font-family="Helvetica,sans-Serif" font-size="8.50" fill="#777777"> supports</text>
+</g>
+<!-- c14 -->
+<g id="map&#45;2&#45;c14" class="node">
+<g id="a_map&#45;2&#45;c14"><a xlink:title="“for them to adopt it, it had to actually fill in a gap that they felt... users, teachers, have some clarity about that. Sometimes it&#39;s the software designers or the policy makers who don&#39;t. And they need to, or we need to go down to the actual stakeholders and talk to them.”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M711.16,-86.96C711.16,-86.96 509.5,-86.96 509.5,-86.96 503.5,-86.96 497.5,-80.96 497.5,-74.96 497.5,-74.96 497.5,-23 497.5,-23 497.5,-17 503.5,-11 509.5,-11 509.5,-11 711.16,-11 711.16,-11 717.16,-11 723.16,-17 723.16,-23 723.16,-23 723.16,-74.96 723.16,-74.96 723.16,-80.96 717.16,-86.96 711.16,-86.96"/>
+<text text-anchor="start" x="507.58" y="-73.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 27:43</text>
+<text text-anchor="start" x="507.58" y="-63.03" font-family="Helvetica,sans-Serif" font-size="11.00">For teachers to adopt an educational tool,</text>
+<text text-anchor="start" x="507.58" y="-52.03" font-family="Helvetica,sans-Serif" font-size="11.00">it must address a gap they actually feel, so</text>
+<text text-anchor="start" x="507.58" y="-41.03" font-family="Helvetica,sans-Serif" font-size="11.00">software designers and policymakers must</text>
+<text text-anchor="start" x="507.58" y="-30.03" font-family="Helvetica,sans-Serif" font-size="11.00">talk directly to stakeholders who often have</text>
+<text text-anchor="start" x="507.58" y="-19.03" font-family="Helvetica,sans-Serif" font-size="11.00">clearer insight into their own needs.</text>
+</a>
+</g>
+</g>
+<!-- c14&#45;&gt;c10 -->
+<g id="map&#45;2&#45;c14&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M535.89,-87.34C507.57,-101.55 475.15,-117.82 446.11,-132.39"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="445.04,-130 439.51,-135.71 447.4,-134.69 445.04,-130"/>
+<text text-anchor="middle" x="496.67" y="-113.88" font-family="Helvetica,sans-Serif" font-size="8.50" fill="#777777"> supports</text>
+</g>
+</g>
+</svg>
+</figure>
+<details><summary>Quotes and timestamps (4)</summary><ul class="items"><li id="c10"><span class="chip claim">Claim</span> A good place to start infrastructuring is to bring together different stakeholders who are not currently talking to each other, identify where the gaps and successes are, and work together to address those gaps. <span class="when meta">19:07</span><div class="quote">“one place to start is to get people involved, that aren&#x27;t necessarily in a conversation, in a conversation, that aren&#x27;t necessarily talking to each other, and then to identify where the gaps are”</div></li><li id="e11"><span class="chip evidence">Evidence</span> When developing an AI lesson planning tool with the Dominican Republic government, Fernando&#x27;s team used a design-thinking approach to ask teachers, principals, and families about their pain points, which revealed that teachers needed help lesson planning for a new government curriculum. <span class="when meta">25:19</span><div class="meta">supports: “A good place to start infrastructuring is to bring together differe...”</div><div class="quote">“We have worked with the Dominican Republic government in developing an AI planning tool, lesson planning tool for their teachers... bring the users into the conversation and start asking the teachers, the school principals, the families, where are your pain points?”</div></li><li id="e12"><span class="chip evidence">Evidence</span> An AI lesson-planning tool created for Dominican Republic teachers to adapt government lessons and format required paperwork saw wide adoption, and an independent study after one year found that students in treatment schools significantly improved their math scores. <span class="when meta">26:58</span><div class="meta">supports: “A good place to start infrastructuring is to bring together differe...”</div><div class="quote">“we created a tool that helps them adapt the lessons the government gives them and put it in the exact format that they need for their supervisor... students in their treatment schools had actually improved in their math scores in a significant matter”</div></li><li id="c14"><span class="chip claim">Claim</span> For teachers to adopt an educational tool, it must address a gap they actually feel, so software designers and policymakers must talk directly to stakeholders who often have clearer insight into their own needs. <span class="when meta">27:43</span><div class="meta">supports: “A good place to start infrastructuring is to bring together differe...”</div><div class="quote">“for them to adopt it, it had to actually fill in a gap that they felt... users, teachers, have some clarity about that. Sometimes it&#x27;s the software designers or the policy makers who don&#x27;t. And they need to, or we need to go down to the actual stakeholders and talk to them.”</div></li></ul></details>
+<h3 id="map-3">In education, we should treat AI infrastructure as being broken by default.<span class="when meta">23:14</span></h3>
+<figure class="argmap"><svg width="518pt" height="402pt"
+ viewBox="0.00 0.00 518.28 401.84" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 383.84)">
+<g id="a_graph0"><a xlink:title=" ">
+<polygon fill="white" stroke="none" points="-18,18 -18,-383.84 500.28,-383.84 500.28,18 -18,18"/>
+</a>
+</g>
+<!-- e9 -->
+<g id="map&#45;3&#45;e9" class="node">
+<g id="a_map&#45;3&#45;e9"><a xlink:title="“one concrete little study we did in my lab when I think was 2025... those tools, those models tend to generate lesson plans that really center on the teacher, like teacher doing the show, directly teaching to the students. And overall, they don&#39;t really care about student dialogues” &#160;(ASR: &#39;chat GPT&#39; read as &#39;ChatGPT&#39;)">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M213.66,-283.88C213.66,-283.88 12,-283.88 12,-283.88 6,-283.88 0,-277.88 0,-271.88 0,-271.88 0,-208.92 0,-208.92 0,-202.92 6,-196.92 12,-196.92 12,-196.92 213.66,-196.92 213.66,-196.92 219.66,-196.92 225.66,-202.92 225.66,-208.92 225.66,-208.92 225.66,-271.88 225.66,-271.88 225.66,-277.88 219.66,-283.88 213.66,-283.88"/>
+<text text-anchor="start" x="10.08" y="-270.8" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 21:58</text>
+<text text-anchor="start" x="10.08" y="-259.95" font-family="Helvetica,sans-Serif" font-size="11.00">A 2025 lab study evaluating large language</text>
+<text text-anchor="start" x="10.08" y="-248.95" font-family="Helvetica,sans-Serif" font-size="11.00">models like ChatGPT and AI lesson plan</text>
+<text text-anchor="start" x="10.08" y="-237.95" font-family="Helvetica,sans-Serif" font-size="11.00">generator apps found that they tend to</text>
+<text text-anchor="start" x="10.08" y="-226.95" font-family="Helvetica,sans-Serif" font-size="11.00">generate teacher&#45;centered lesson plans</text>
+<text text-anchor="start" x="10.08" y="-215.95" font-family="Helvetica,sans-Serif" font-size="11.00">focused on direct instruction rather than</text>
+<text text-anchor="start" x="10.08" y="-204.95" font-family="Helvetica,sans-Serif" font-size="11.00">activating student dialogue.</text>
+</a>
+</g>
+</g>
+<!-- c11 -->
+<g id="map&#45;3&#45;c11" class="node">
+<g id="a_map&#45;3&#45;c11"><a xlink:title="“So that&#39;s why I think one idea from the infrastructure literature is just to treat the infrastructure as being broken by default.”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M238.41,-365.84C238.41,-365.84 47.25,-365.84 47.25,-365.84 41.25,-365.84 35.25,-359.84 35.25,-353.84 35.25,-353.84 35.25,-334.88 35.25,-334.88 35.25,-328.88 41.25,-322.88 47.25,-322.88 47.25,-322.88 238.41,-322.88 238.41,-322.88 244.41,-322.88 250.41,-328.88 250.41,-334.88 250.41,-334.88 250.41,-353.84 250.41,-353.84 250.41,-359.84 244.41,-365.84 238.41,-365.84"/>
+<text text-anchor="start" x="45.33" y="-352.76" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 23:14</text>
+<text text-anchor="start" x="45.33" y="-341.91" font-family="Helvetica,sans-Serif" font-size="11.00">In education, we should treat AI</text>
+<text text-anchor="start" x="45.33" y="-330.91" font-family="Helvetica,sans-Serif" font-size="11.00">infrastructure as being broken by default.</text>
+</a>
+</g>
+</g>
+<!-- e9&#45;&gt;c11 -->
+<g id="map&#45;3&#45;e9&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M125.47,-284.34C128.34,-294.12 131.34,-304.3 134.01,-313.4"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="131.44,-313.94 136.07,-320.39 136.47,-312.45 131.44,-313.94"/>
+<text text-anchor="middle" x="149.52" y="-299.81" font-family="Helvetica,sans-Serif" font-size="8.50" fill="#777777"> supports</text>
+</g>
+<!-- c12 -->
+<g id="map&#45;3&#45;c12" class="node">
+<g id="a_map&#45;3&#45;c12"><a xlink:title="“developers have to join this game as well. I think about teachers who are using the lesson plans. I think about school principals or district leaders who are adopting a certain tool so that they should take an active role”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M470.28,-278.38C470.28,-278.38 257.38,-278.38 257.38,-278.38 251.38,-278.38 245.38,-272.38 245.38,-266.38 245.38,-266.38 245.38,-214.42 245.38,-214.42 245.38,-208.42 251.38,-202.42 257.38,-202.42 257.38,-202.42 470.28,-202.42 470.28,-202.42 476.28,-202.42 482.28,-208.42 482.28,-214.42 482.28,-214.42 482.28,-266.38 482.28,-266.38 482.28,-272.38 476.28,-278.38 470.28,-278.38"/>
+<text text-anchor="start" x="255.45" y="-265.3" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 23:34</text>
+<text text-anchor="start" x="255.45" y="-254.45" font-family="Helvetica,sans-Serif" font-size="11.00">Application developers, teachers, school</text>
+<text text-anchor="start" x="255.45" y="-243.45" font-family="Helvetica,sans-Serif" font-size="11.00">principals, and district leaders should all</text>
+<text text-anchor="start" x="255.45" y="-232.45" font-family="Helvetica,sans-Serif" font-size="11.00">take an active role in identifying which</text>
+<text text-anchor="start" x="255.45" y="-221.45" font-family="Helvetica,sans-Serif" font-size="11.00">parts of educational infrastructure are</text>
+<text text-anchor="start" x="255.45" y="-210.45" font-family="Helvetica,sans-Serif" font-size="11.00">broken and figuring out how to address them.</text>
+</a>
+</g>
+</g>
+<!-- c12&#45;&gt;c11 -->
+<g id="map&#45;3&#45;c12&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M282.79,-278.79C254.13,-292.01 222.61,-306.55 196.75,-318.48"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="195.84,-316.01 190.13,-321.54 198.04,-320.78 195.84,-316.01"/>
+<text text-anchor="middle" x="250.79" y="-299.81" font-family="Helvetica,sans-Serif" font-size="8.50" fill="#777777"> supports</text>
+</g>
+<!-- c13 -->
+<g id="map&#45;3&#45;c13" class="node">
+<g id="a_map&#45;3&#45;c13"><a xlink:title="“I think it&#39;s especially important in the AI era, even more so than the digital era, to do that because AI can play as an enabler factor to do that. In the same time, I think the stake is higher.”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M459.41,-157.92C459.41,-157.92 268.25,-157.92 268.25,-157.92 262.25,-157.92 256.25,-151.92 256.25,-145.92 256.25,-145.92 256.25,-104.96 256.25,-104.96 256.25,-98.96 262.25,-92.96 268.25,-92.96 268.25,-92.96 459.41,-92.96 459.41,-92.96 465.41,-92.96 471.41,-98.96 471.41,-104.96 471.41,-104.96 471.41,-145.92 471.41,-145.92 471.41,-151.92 465.41,-157.92 459.41,-157.92"/>
+<text text-anchor="start" x="266.33" y="-144.84" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 24:26</text>
+<text text-anchor="start" x="266.33" y="-133.99" font-family="Helvetica,sans-Serif" font-size="11.00">Actively engaging in infrastructuring is</text>
+<text text-anchor="start" x="266.33" y="-122.99" font-family="Helvetica,sans-Serif" font-size="11.00">even more important in the AI era than in</text>
+<text text-anchor="start" x="266.33" y="-111.99" font-family="Helvetica,sans-Serif" font-size="11.00">the earlier digital era, because AI can act</text>
+<text text-anchor="start" x="266.33" y="-100.99" font-family="Helvetica,sans-Serif" font-size="11.00">as an enabler and the stakes are higher.</text>
+</a>
+</g>
+</g>
+<!-- c13&#45;&gt;c12 -->
+<g id="map&#45;3&#45;c13&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M363.83,-158.21C363.83,-168.91 363.83,-181.09 363.83,-192.71"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="361.21,-192.66 363.83,-200.16 366.46,-192.66 361.21,-192.66"/>
+<text text-anchor="middle" x="381.08" y="-173.85" font-family="Helvetica,sans-Serif" font-size="8.50" fill="#777777"> supports</text>
+</g>
+<!-- e10 -->
+<g id="map&#45;3&#45;e10" class="node">
+<g id="a_map&#45;3&#45;e10"><a xlink:title="“I think AI is making their way much faster than the older, you know, physical computer devices, for example, into our schools.”">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M465.03,-53.96C465.03,-53.96 262.62,-53.96 262.62,-53.96 256.62,-53.96 250.62,-47.96 250.62,-41.96 250.62,-41.96 250.62,-12 250.62,-12 250.62,-6 256.62,0 262.62,0 262.62,0 465.03,0 465.03,0 471.03,0 477.03,-6 477.03,-12 477.03,-12 477.03,-41.96 477.03,-41.96 477.03,-47.96 471.03,-53.96 465.03,-53.96"/>
+<text text-anchor="start" x="260.7" y="-40.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 24:42</text>
+<text text-anchor="start" x="260.7" y="-30.03" font-family="Helvetica,sans-Serif" font-size="11.00">AI is making its way into schools much</text>
+<text text-anchor="start" x="260.7" y="-19.03" font-family="Helvetica,sans-Serif" font-size="11.00">faster than older physical computer devices</text>
+<text text-anchor="start" x="260.7" y="-8.03" font-family="Helvetica,sans-Serif" font-size="11.00">did.</text>
+</a>
+</g>
+</g>
+<!-- e10&#45;&gt;c13 -->
+<g id="map&#45;3&#45;e10&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M363.83,-54.34C363.83,-63.21 363.83,-73.33 363.83,-83.07"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="361.21,-83 363.83,-90.5 366.46,-83 361.21,-83"/>
+<text text-anchor="middle" x="381.08" y="-69.89" font-family="Helvetica,sans-Serif" font-size="8.50" fill="#777777"> supports</text>
+</g>
+</g>
+</svg>
+</figure>
+<details><summary>Quotes and timestamps (5)</summary><ul class="items"><li id="e9"><span class="chip evidence">Evidence</span> A 2025 lab study evaluating large language models like ChatGPT and AI lesson plan generator apps found that they tend to generate teacher-centered lesson plans focused on direct instruction rather than activating student dialogue. <span class="when meta">21:58</span><div class="meta">supports: “In education, we should treat AI infrastructure as being broken by...”</div><div class="quote">“one concrete little study we did in my lab when I think was 2025... those tools, those models tend to generate lesson plans that really center on the teacher, like teacher doing the show, directly teaching to the students. And overall, they don&#x27;t really care about student dialogues”</div><div class="meta">Caption repair: &#x27;chat GPT&#x27; read as &#x27;ChatGPT&#x27;</div></li><li id="c11"><span class="chip claim">Claim</span> In education, we should treat AI infrastructure as being broken by default. <span class="when meta">23:14</span><div class="quote">“So that&#x27;s why I think one idea from the infrastructure literature is just to treat the infrastructure as being broken by default.”</div></li><li id="c12"><span class="chip claim">Claim</span> Application developers, teachers, school principals, and district leaders should all take an active role in identifying which parts of educational infrastructure are broken and figuring out how to address them. <span class="when meta">23:34</span><div class="meta">supports: “In education, we should treat AI infrastructure as being broken by...”</div><div class="quote">“developers have to join this game as well. I think about teachers who are using the lesson plans. I think about school principals or district leaders who are adopting a certain tool so that they should take an active role”</div></li><li id="c13"><span class="chip claim">Claim</span> Actively engaging in infrastructuring is even more important in the AI era than in the earlier digital era, because AI can act as an enabler and the stakes are higher. <span class="when meta">24:26</span><div class="meta">supports: “Application developers, teachers, school principals, and district l...”</div><div class="quote">“I think it&#x27;s especially important in the AI era, even more so than the digital era, to do that because AI can play as an enabler factor to do that. In the same time, I think the stake is higher.”</div></li><li id="e10"><span class="chip evidence">Evidence</span> AI is making its way into schools much faster than older physical computer devices did. <span class="when meta">24:42</span><div class="meta">supports: “Actively engaging in infrastructuring is even more important in the...”</div><div class="quote">“I think AI is making their way much faster than the older, you know, physical computer devices, for example, into our schools.”</div></li></ul></details>
+<h3 id="map-4">Q: How have the metrics, measures, and environmental focus of knowledge building changed—or how might they change—now that AI is in the loop?<span class="when meta">30:40</span></h3>
+<figure class="argmap wide"><svg width="782pt" height="353pt"
+ viewBox="0.00 0.00 782.28 352.88" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 334.88)">
+<g id="a_graph0"><a xlink:title=" ">
+<polygon fill="white" stroke="none" points="-18,18 -18,-334.88 764.28,-334.88 764.28,18 -18,18"/>
+</a>
+</g>
+<!-- q3 -->
+<g id="map&#45;4&#45;q3" class="node">
+<g id="a_map&#45;4&#45;q3"><a xlink:title="“whether or not the metrics or the measures for knowledge building have changed when AI is in the loop here.”">
+<path fill="#fde6cf" stroke="#d9720f" stroke-width="1.4" d="M500.53,-316.88C500.53,-316.88 262.88,-316.88 262.88,-316.88 256.88,-316.88 250.87,-310.88 250.87,-304.88 250.87,-304.88 250.87,-263.92 250.87,-263.92 250.87,-257.92 256.87,-251.92 262.87,-251.92 262.87,-251.92 500.53,-251.92 500.53,-251.92 506.53,-251.92 512.53,-257.92 512.53,-263.92 512.53,-263.92 512.53,-304.88 512.53,-304.88 512.53,-310.88 506.53,-316.88 500.53,-316.88"/>
+<text text-anchor="start" x="260.95" y="-303.8" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#d9720f">QUESTION · 30:40</text>
+<text text-anchor="start" x="260.95" y="-292.95" font-family="Helvetica,sans-Serif" font-size="11.00">How have the metrics, measures, and</text>
+<text text-anchor="start" x="260.95" y="-281.95" font-family="Helvetica,sans-Serif" font-size="11.00">environmental focus of knowledge building</text>
+<text text-anchor="start" x="260.95" y="-270.95" font-family="Helvetica,sans-Serif" font-size="11.00">changed—or how might they change—now that AI</text>
+<text text-anchor="start" x="260.95" y="-259.95" font-family="Helvetica,sans-Serif" font-size="11.00">is in the loop?</text>
+</a>
+</g>
+</g>
+<!-- c15 -->
+<g id="map&#45;4&#45;c15" class="node">
+<g id="a_map&#45;4&#45;c15"><a xlink:title="“knowledge building as a pedagogy developed by Marlene and also Carl Berrider centers on human epistemic agency, which means that students should take the active role to learn the knowledge... And that&#39;s still very important.” &#160;(ASR: &#39;Carl Berrider&#39; read as &#39;Carl Bereiter&#39;)">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M238.03,-212.92C238.03,-212.92 15.37,-212.92 15.37,-212.92 9.37,-212.92 3.37,-206.92 3.37,-200.92 3.37,-200.92 3.37,-126.96 3.37,-126.96 3.37,-120.96 9.37,-114.96 15.37,-114.96 15.37,-114.96 238.03,-114.96 238.03,-114.96 244.03,-114.96 250.03,-120.96 250.03,-126.96 250.03,-126.96 250.03,-200.92 250.03,-200.92 250.03,-206.92 244.03,-212.92 238.03,-212.92"/>
+<text text-anchor="start" x="13.45" y="-199.84" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 33:29</text>
+<text text-anchor="start" x="13.45" y="-188.99" font-family="Helvetica,sans-Serif" font-size="11.00">Many core aspects of knowledge</text>
+<text text-anchor="start" x="13.45" y="-177.99" font-family="Helvetica,sans-Serif" font-size="11.00">building—especially human epistemic agency,</text>
+<text text-anchor="start" x="13.45" y="-166.99" font-family="Helvetica,sans-Serif" font-size="11.00">where students take an active role in</text>
+<text text-anchor="start" x="13.45" y="-155.99" font-family="Helvetica,sans-Serif" font-size="11.00">learning rather than passively acquiring</text>
+<text text-anchor="start" x="13.45" y="-144.99" font-family="Helvetica,sans-Serif" font-size="11.00">knowledge from teachers or textbooks—remain</text>
+<text text-anchor="start" x="13.45" y="-133.99" font-family="Helvetica,sans-Serif" font-size="11.00">just as important, or even more important,</text>
+<text text-anchor="start" x="13.45" y="-122.99" font-family="Helvetica,sans-Serif" font-size="11.00">in the AI era.</text>
+</a>
+</g>
+</g>
+<!-- c15&#45;&gt;q3 -->
+<g id="map&#45;4&#45;c15&#45;edge" class="edge">
+<path fill="none" stroke="#8a8a8a" stroke-width="1.4" stroke-dasharray="5,2" d="M230.79,-213.29C255.44,-224.75 281.31,-236.76 304.52,-247.54"/>
+<polygon fill="#8a8a8a" stroke="#8a8a8a" stroke-width="1.4" points="303.11,-249.79 311.02,-250.56 305.33,-245.02 303.11,-249.79"/>
+<text text-anchor="middle" x="293.92" y="-228.85" font-family="Helvetica,sans-Serif" font-size="8.50" fill="#777777"> answers</text>
+</g>
+<!-- e13 -->
+<g id="map&#45;4&#45;e13" class="node">
+<g id="a_map&#45;4&#45;e13"><a xlink:title="“knowledge is become more accessible or even more accessible than a Google search, because with Google search, you still need to go through the list of links. Now Google provides AI overview, right?”">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M241.41,-75.96C241.41,-75.96 12,-75.96 12,-75.96 6,-75.96 0,-69.96 0,-63.96 0,-63.96 0,-12 0,-12 0,-6 6,0 12,0 12,0 241.41,0 241.41,0 247.41,0 253.41,-6 253.41,-12 253.41,-12 253.41,-63.96 253.41,-63.96 253.41,-69.96 247.41,-75.96 241.41,-75.96"/>
+<text text-anchor="start" x="10.08" y="-62.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 33:54</text>
+<text text-anchor="start" x="10.08" y="-52.03" font-family="Helvetica,sans-Serif" font-size="11.00">Knowledge has become even more accessible in</text>
+<text text-anchor="start" x="10.08" y="-41.03" font-family="Helvetica,sans-Serif" font-size="11.00">the AI era than it was with traditional</text>
+<text text-anchor="start" x="10.08" y="-30.03" font-family="Helvetica,sans-Serif" font-size="11.00">Google searches, because features like</text>
+<text text-anchor="start" x="10.08" y="-19.03" font-family="Helvetica,sans-Serif" font-size="11.00">Google&#39;s AI Overview mean users no longer</text>
+<text text-anchor="start" x="10.08" y="-8.03" font-family="Helvetica,sans-Serif" font-size="11.00">even need to go through a list of links.</text>
+</a>
+</g>
+</g>
+<!-- e13&#45;&gt;c15 -->
+<g id="map&#45;4&#45;e13&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M126.7,-76.17C126.7,-85.36 126.7,-95.42 126.7,-105.32"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="124.08,-105.13 126.71,-112.63 129.33,-105.13 124.08,-105.13"/>
+<text text-anchor="middle" x="143.95" y="-91.89" font-family="Helvetica,sans-Serif" font-size="8.50" fill="#777777"> supports</text>
+</g>
+<!-- c16 -->
+<g id="map&#45;4&#45;c16" class="node">
+<g id="a_map&#45;4&#45;c16"><a xlink:title="“working in a community and relying on the community to build knowledge together. I think that&#39;s still very central, I would say, across all the guests.”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M481.41,-190.92C481.41,-190.92 282,-190.92 282,-190.92 276,-190.92 270,-184.92 270,-178.92 270,-178.92 270,-148.96 270,-148.96 270,-142.96 276,-136.96 282,-136.96 282,-136.96 481.41,-136.96 481.41,-136.96 487.41,-136.96 493.41,-142.96 493.41,-148.96 493.41,-148.96 493.41,-178.92 493.41,-178.92 493.41,-184.92 487.41,-190.92 481.41,-190.92"/>
+<text text-anchor="start" x="280.08" y="-177.84" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 34:39</text>
+<text text-anchor="start" x="280.08" y="-166.99" font-family="Helvetica,sans-Serif" font-size="11.00">Working in a community and relying on the</text>
+<text text-anchor="start" x="280.08" y="-155.99" font-family="Helvetica,sans-Serif" font-size="11.00">community to build knowledge together</text>
+<text text-anchor="start" x="280.08" y="-144.99" font-family="Helvetica,sans-Serif" font-size="11.00">remains central in the AI era.</text>
+</a>
+</g>
+</g>
+<!-- c16&#45;&gt;q3 -->
+<g id="map&#45;4&#45;c16&#45;edge" class="edge">
+<path fill="none" stroke="#8a8a8a" stroke-width="1.4" stroke-dasharray="5,2" d="M381.7,-191.23C381.7,-206.3 381.7,-225.54 381.7,-242.54"/>
+<polygon fill="#8a8a8a" stroke="#8a8a8a" stroke-width="1.4" points="379.08,-242.09 381.71,-249.59 384.33,-242.09 379.08,-242.09"/>
+<text text-anchor="middle" x="398.58" y="-228.85" font-family="Helvetica,sans-Serif" font-size="8.50" fill="#777777"> answers</text>
+</g>
+<!-- c17 -->
+<g id="map&#45;4&#45;c17" class="node">
+<g id="a_map&#45;4&#45;c17"><a xlink:title="“come up with new indicators, new measures, where AI is playing a part, which will be even more complicated than the older, earlier indicator I just mentioned, which are still important. Not only for knowledge building, but also I think for other settings that&#39;s not using knowledge building, but cares about students&#39; agency in their learning.”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M734.28,-207.42C734.28,-207.42 525.12,-207.42 525.12,-207.42 519.12,-207.42 513.12,-201.42 513.12,-195.42 513.12,-195.42 513.12,-132.46 513.12,-132.46 513.12,-126.46 519.12,-120.46 525.12,-120.46 525.12,-120.46 734.28,-120.46 734.28,-120.46 740.28,-120.46 746.28,-126.46 746.28,-132.46 746.28,-132.46 746.28,-195.42 746.28,-195.42 746.28,-201.42 740.28,-207.42 734.28,-207.42"/>
+<text text-anchor="start" x="523.2" y="-194.34" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 35:48</text>
+<text text-anchor="start" x="523.2" y="-183.49" font-family="Helvetica,sans-Serif" font-size="11.00">Developing new indicators and measures for</text>
+<text text-anchor="start" x="523.2" y="-172.49" font-family="Helvetica,sans-Serif" font-size="11.00">learning environments where AI plays a part</text>
+<text text-anchor="start" x="523.2" y="-161.49" font-family="Helvetica,sans-Serif" font-size="11.00">will be more complicated than earlier</text>
+<text text-anchor="start" x="523.2" y="-150.49" font-family="Helvetica,sans-Serif" font-size="11.00">indicators, and is needed not only for</text>
+<text text-anchor="start" x="523.2" y="-139.49" font-family="Helvetica,sans-Serif" font-size="11.00">knowledge building but for any setting that</text>
+<text text-anchor="start" x="523.2" y="-128.49" font-family="Helvetica,sans-Serif" font-size="11.00">cares about students&#39; agency.</text>
+</a>
+</g>
+</g>
+<!-- c17&#45;&gt;q3 -->
+<g id="map&#45;4&#45;c17&#45;edge" class="edge">
+<path fill="none" stroke="#8a8a8a" stroke-width="1.4" stroke-dasharray="5,2" d="M539.82,-207.87C512.55,-220.9 482.9,-235.06 456.72,-247.57"/>
+<polygon fill="#8a8a8a" stroke="#8a8a8a" stroke-width="1.4" points="455.89,-245.05 450.26,-250.66 458.16,-249.79 455.89,-245.05"/>
+<text text-anchor="middle" x="507.73" y="-228.85" font-family="Helvetica,sans-Serif" font-size="8.50" fill="#777777"> answers</text>
+</g>
+</g>
+</svg>
+</figure>
+<details><summary>Quotes and timestamps (5)</summary><ul class="items"><li id="q3"><span class="chip question">Question</span> How have the metrics, measures, and environmental focus of knowledge building changed—or how might they change—now that AI is in the loop? <span class="when meta">30:40</span><div class="quote">“whether or not the metrics or the measures for knowledge building have changed when AI is in the loop here.”</div></li><li id="c15"><span class="chip claim">Claim</span> Many core aspects of knowledge building—especially human epistemic agency, where students take an active role in learning rather than passively acquiring knowledge from teachers or textbooks—remain just as important, or even more important, in the AI era. <span class="when meta">33:29</span><div class="meta">answers: “How have the metrics, measures, and environmental focus of knowledg...”</div><div class="quote">“knowledge building as a pedagogy developed by Marlene and also Carl Berrider centers on human epistemic agency, which means that students should take the active role to learn the knowledge... And that&#x27;s still very important.”</div><div class="meta">Caption repair: &#x27;Carl Berrider&#x27; read as &#x27;Carl Bereiter&#x27;</div></li><li id="e13"><span class="chip evidence">Evidence</span> Knowledge has become even more accessible in the AI era than it was with traditional Google searches, because features like Google&#x27;s AI Overview mean users no longer even need to go through a list of links. <span class="when meta">33:54</span><div class="meta">supports: “Many core aspects of knowledge building—especially human epistemic...”</div><div class="quote">“knowledge is become more accessible or even more accessible than a Google search, because with Google search, you still need to go through the list of links. Now Google provides AI overview, right?”</div></li><li id="c16"><span class="chip claim">Claim</span> Working in a community and relying on the community to build knowledge together remains central in the AI era. <span class="when meta">34:39</span><div class="meta">answers: “How have the metrics, measures, and environmental focus of knowledg...”</div><div class="quote">“working in a community and relying on the community to build knowledge together. I think that&#x27;s still very central, I would say, across all the guests.”</div></li><li id="c17"><span class="chip claim">Claim</span> Developing new indicators and measures for learning environments where AI plays a part will be more complicated than earlier indicators, and is needed not only for knowledge building but for any setting that cares about students&#x27; agency. <span class="when meta">35:48</span><div class="meta">answers: “How have the metrics, measures, and environmental focus of knowledg...”</div><div class="quote">“come up with new indicators, new measures, where AI is playing a part, which will be even more complicated than the older, earlier indicator I just mentioned, which are still important. Not only for knowledge building, but also I think for other settings that&#x27;s not using knowledge building, but cares about students&#x27; agency in their learning.”</div></li></ul></details>
+<h3 id="map-5">Q: When bringing AI into teaching and lesson planning, who is doing the thinking?<span class="when meta">37:00</span></h3>
+<figure class="argmap"><svg width="257pt" height="183pt"
+ viewBox="0.00 0.00 257.16 182.92" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 164.92)">
+<g id="a_graph0"><a xlink:title=" ">
+<polygon fill="white" stroke="none" points="-18,18 -18,-164.92 239.16,-164.92 239.16,18 -18,18"/>
+</a>
+</g>
+<!-- q6 -->
+<g id="map&#45;5&#45;q6" class="node">
+<g id="a_map&#45;5&#45;q6"><a xlink:title="“when I&#39;m planning a lesson that brings AI into the lesson, or when I&#39;m planning something for my students to do, I&#39;m always asking myself, who&#39;s doing the thinking?”">
+<path fill="#fde6cf" stroke="#d9720f" stroke-width="1.4" d="M209.16,-146.92C209.16,-146.92 12,-146.92 12,-146.92 6,-146.92 0,-140.92 0,-134.92 0,-134.92 0,-115.96 0,-115.96 0,-109.96 6,-103.96 12,-103.96 12,-103.96 209.16,-103.96 209.16,-103.96 215.16,-103.96 221.16,-109.96 221.16,-115.96 221.16,-115.96 221.16,-134.92 221.16,-134.92 221.16,-140.92 215.16,-146.92 209.16,-146.92"/>
+<text text-anchor="start" x="10.08" y="-133.84" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#d9720f">QUESTION · 37:00</text>
+<text text-anchor="start" x="10.08" y="-122.99" font-family="Helvetica,sans-Serif" font-size="11.00">When bringing AI into teaching and lesson</text>
+<text text-anchor="start" x="10.08" y="-111.99" font-family="Helvetica,sans-Serif" font-size="11.00">planning, who is doing the thinking?</text>
+</a>
+</g>
+</g>
+<!-- c19 -->
+<g id="map&#45;5&#45;c19" class="node">
+<g id="a_map&#45;5&#45;c19"><a xlink:title="“every time I plan on doing something with AI, my students do the thinking first, discuss among them first, and then we bring AI to help us do something.”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M208.41,-64.96C208.41,-64.96 12.75,-64.96 12.75,-64.96 6.75,-64.96 0.75,-58.96 0.75,-52.96 0.75,-52.96 0.75,-12 0.75,-12 0.75,-6 6.75,0 12.75,0 12.75,0 208.41,0 208.41,0 214.41,0 220.41,-6 220.41,-12 220.41,-12 220.41,-52.96 220.41,-52.96 220.41,-58.96 214.41,-64.96 208.41,-64.96"/>
+<text text-anchor="start" x="10.83" y="-51.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 38:13</text>
+<text text-anchor="start" x="10.83" y="-41.03" font-family="Helvetica,sans-Serif" font-size="11.00">When using AI in the classroom, students</text>
+<text text-anchor="start" x="10.83" y="-30.03" font-family="Helvetica,sans-Serif" font-size="11.00">should do the thinking and discuss among</text>
+<text text-anchor="start" x="10.83" y="-19.03" font-family="Helvetica,sans-Serif" font-size="11.00">themselves first before bringing AI in to</text>
+<text text-anchor="start" x="10.83" y="-8.03" font-family="Helvetica,sans-Serif" font-size="11.00">help.</text>
+</a>
+</g>
+</g>
+<!-- c19&#45;&gt;q6 -->
+<g id="map&#45;5&#45;c19&#45;edge" class="edge">
+<path fill="none" stroke="#8a8a8a" stroke-width="1.4" stroke-dasharray="5,2" d="M110.58,-65.29C110.58,-74.62 110.58,-84.8 110.58,-94.04"/>
+<polygon fill="#8a8a8a" stroke="#8a8a8a" stroke-width="1.4" points="107.96,-94 110.58,-101.5 113.21,-94 107.96,-94"/>
+<text text-anchor="middle" x="127.46" y="-80.88" font-family="Helvetica,sans-Serif" font-size="8.50" fill="#777777"> answers</text>
+</g>
+</g>
+</svg>
+</figure>
+<details><summary>Quotes and timestamps (2)</summary><ul class="items"><li id="q6"><span class="chip question">Question</span> When bringing AI into teaching and lesson planning, who is doing the thinking? <span class="when meta">37:00</span><div class="quote">“when I&#x27;m planning a lesson that brings AI into the lesson, or when I&#x27;m planning something for my students to do, I&#x27;m always asking myself, who&#x27;s doing the thinking?”</div></li><li id="c19"><span class="chip claim">Claim</span> When using AI in the classroom, students should do the thinking and discuss among themselves first before bringing AI in to help. <span class="when meta">38:13</span><div class="meta">answers: “When bringing AI into teaching and lesson planning, who is doing th...”</div><div class="quote">“every time I plan on doing something with AI, my students do the thinking first, discuss among them first, and then we bring AI to help us do something.”</div></li></ul></details>
+<h3 id="map-6">Having AI provide initial brainstorming, such as in level one of a popular AI assessment scale, is a terrible idea.<span class="when meta">37:49</span></h3>
+<figure class="argmap"><svg width="243pt" height="183pt"
+ viewBox="0.00 0.00 242.91 182.92" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 164.92)">
+<g id="a_graph0"><a xlink:title=" ">
+<polygon fill="white" stroke="none" points="-18,18 -18,-164.92 224.91,-164.92 224.91,18 -18,18"/>
+</a>
+</g>
+<!-- c18 -->
+<g id="map&#45;6&#45;c18" class="node">
+<g id="a_map&#45;6&#45;c18"><a xlink:title="“But the level one involvement in that scale is AI provides the brainstorming. And I believe that&#39;s a terrible idea”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M193.03,-146.92C193.03,-146.92 13.88,-146.92 13.88,-146.92 7.88,-146.92 1.88,-140.92 1.88,-134.92 1.88,-134.92 1.88,-104.96 1.88,-104.96 1.88,-98.96 7.88,-92.96 13.88,-92.96 13.88,-92.96 193.03,-92.96 193.03,-92.96 199.03,-92.96 205.03,-98.96 205.03,-104.96 205.03,-104.96 205.03,-134.92 205.03,-134.92 205.03,-140.92 199.03,-146.92 193.03,-146.92"/>
+<text text-anchor="start" x="11.95" y="-133.84" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 37:49</text>
+<text text-anchor="start" x="11.95" y="-122.99" font-family="Helvetica,sans-Serif" font-size="11.00">Having AI provide initial brainstorming,</text>
+<text text-anchor="start" x="11.95" y="-111.99" font-family="Helvetica,sans-Serif" font-size="11.00">such as in level one of a popular AI</text>
+<text text-anchor="start" x="11.95" y="-100.99" font-family="Helvetica,sans-Serif" font-size="11.00">assessment scale, is a terrible idea.</text>
+</a>
+</g>
+</g>
+<!-- e14 -->
+<g id="map&#45;6&#45;e14" class="node">
+<g id="a_map&#45;6&#45;e14"><a xlink:title="“because that is outsourcing that initial thinking. And that is what I actually tell my students they should never outsource.”">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M194.91,-53.96C194.91,-53.96 12,-53.96 12,-53.96 6,-53.96 0,-47.96 0,-41.96 0,-41.96 0,-12 0,-12 0,-6 6,0 12,0 12,0 194.91,0 194.91,0 200.91,0 206.91,-6 206.91,-12 206.91,-12 206.91,-41.96 206.91,-41.96 206.91,-47.96 200.91,-53.96 194.91,-53.96"/>
+<text text-anchor="start" x="10.08" y="-40.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 37:57</text>
+<text text-anchor="start" x="10.08" y="-30.03" font-family="Helvetica,sans-Serif" font-size="11.00">Using AI for brainstorming outsources</text>
+<text text-anchor="start" x="10.08" y="-19.03" font-family="Helvetica,sans-Serif" font-size="11.00">students&#39; initial thinking, which students</text>
+<text text-anchor="start" x="10.08" y="-8.03" font-family="Helvetica,sans-Serif" font-size="11.00">should never outsource.</text>
+</a>
+</g>
+</g>
+<!-- e14&#45;&gt;c18 -->
+<g id="map&#45;6&#45;e14&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M103.45,-54.29C103.45,-63.34 103.45,-73.63 103.45,-83.3"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="100.83,-83.07 103.46,-90.57 106.08,-83.07 100.83,-83.07"/>
+<text text-anchor="middle" x="120.7" y="-69.89" font-family="Helvetica,sans-Serif" font-size="8.50" fill="#777777"> supports</text>
+</g>
+</g>
+</svg>
+</figure>
+<details><summary>Quotes and timestamps (2)</summary><ul class="items"><li id="c18"><span class="chip claim">Claim</span> Having AI provide initial brainstorming, such as in level one of a popular AI assessment scale, is a terrible idea. <span class="when meta">37:49</span><div class="quote">“But the level one involvement in that scale is AI provides the brainstorming. And I believe that&#x27;s a terrible idea”</div></li><li id="e14"><span class="chip evidence">Evidence</span> Using AI for brainstorming outsources students&#x27; initial thinking, which students should never outsource. <span class="when meta">37:57</span><div class="meta">supports: “Having AI provide initial brainstorming, such as in level one of a...”</div><div class="quote">“because that is outsourcing that initial thinking. And that is what I actually tell my students they should never outsource.”</div></li></ul></details>
+<h3 id="map-7">Good educational innovation, such as knowledge building, focuses on authenticity by designing curriculum and assessments around how practitioners actually do their work so students can engage in that culture and practice.<span class="when meta">40:23</span></h3>
+<figure class="argmap"><svg width="264pt" height="238pt"
+ viewBox="0.00 0.00 263.91 237.92" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 219.92)">
+<g id="a_graph0"><a xlink:title=" ">
+<polygon fill="white" stroke="none" points="-18,18 -18,-219.92 245.91,-219.92 245.91,18 -18,18"/>
+</a>
+</g>
+<!-- c21 -->
+<g id="map&#45;7&#45;c21" class="node">
+<g id="a_map&#45;7&#45;c21"><a xlink:title="“knowledge building, or anything good in educational innovation, has focused on this idea of authenticity. ... let&#39;s look at how biologists actually do their work. And let&#39;s from there build curriculum and build assessments”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M215.91,-201.92C215.91,-201.92 12,-201.92 12,-201.92 6,-201.92 0,-195.92 0,-189.92 0,-189.92 0,-126.96 0,-126.96 0,-120.96 6,-114.96 12,-114.96 12,-114.96 215.91,-114.96 215.91,-114.96 221.91,-114.96 227.91,-120.96 227.91,-126.96 227.91,-126.96 227.91,-189.92 227.91,-189.92 227.91,-195.92 221.91,-201.92 215.91,-201.92"/>
+<text text-anchor="start" x="10.08" y="-188.84" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 40:23</text>
+<text text-anchor="start" x="10.08" y="-177.99" font-family="Helvetica,sans-Serif" font-size="11.00">Good educational innovation, such as</text>
+<text text-anchor="start" x="10.08" y="-166.99" font-family="Helvetica,sans-Serif" font-size="11.00">knowledge building, focuses on authenticity</text>
+<text text-anchor="start" x="10.08" y="-155.99" font-family="Helvetica,sans-Serif" font-size="11.00">by designing curriculum and assessments</text>
+<text text-anchor="start" x="10.08" y="-144.99" font-family="Helvetica,sans-Serif" font-size="11.00">around how practitioners actually do their</text>
+<text text-anchor="start" x="10.08" y="-133.99" font-family="Helvetica,sans-Serif" font-size="11.00">work so students can engage in that culture</text>
+<text text-anchor="start" x="10.08" y="-122.99" font-family="Helvetica,sans-Serif" font-size="11.00">and practice.</text>
+</a>
+</g>
+</g>
+<!-- e15 -->
+<g id="map&#45;7&#45;e15" class="node">
+<g id="a_map&#45;7&#45;e15"><a xlink:title="“traditional schooling hasn&#39;t done such a good job, sometimes antithetical to what the subject is, ... we had to use microscopes. So we use the tools and some activities we had to inquire, but very little of it was actually doing what biologists really did.”">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M212.54,-75.96C212.54,-75.96 15.38,-75.96 15.38,-75.96 9.38,-75.96 3.37,-69.96 3.37,-63.96 3.37,-63.96 3.37,-12 3.37,-12 3.37,-6 9.37,0 15.37,0 15.37,0 212.53,0 212.53,0 218.53,0 224.54,-6 224.54,-12 224.54,-12 224.54,-63.96 224.54,-63.96 224.54,-69.96 218.54,-75.96 212.54,-75.96"/>
+<text text-anchor="start" x="13.45" y="-62.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 40:36</text>
+<text text-anchor="start" x="13.45" y="-52.03" font-family="Helvetica,sans-Serif" font-size="11.00">Traditional schooling has often failed at</text>
+<text text-anchor="start" x="13.45" y="-41.03" font-family="Helvetica,sans-Serif" font-size="11.00">authenticity, as seen in biology classes</text>
+<text text-anchor="start" x="13.45" y="-30.03" font-family="Helvetica,sans-Serif" font-size="11.00">where students used microscopes and did</text>
+<text text-anchor="start" x="13.45" y="-19.03" font-family="Helvetica,sans-Serif" font-size="11.00">inquiry activities that had little to do</text>
+<text text-anchor="start" x="13.45" y="-8.03" font-family="Helvetica,sans-Serif" font-size="11.00">with what biologists actually do.</text>
+</a>
+</g>
+</g>
+<!-- e15&#45;&gt;c21 -->
+<g id="map&#45;7&#45;e15&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M113.95,-76.14C113.95,-85.3 113.95,-95.28 113.95,-105.01"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="111.33,-105 113.96,-112.5 116.58,-105 111.33,-105"/>
+<text text-anchor="middle" x="131.2" y="-91.88" font-family="Helvetica,sans-Serif" font-size="8.50" fill="#777777"> supports</text>
+</g>
+</g>
+</svg>
+</figure>
+<details><summary>Quotes and timestamps (2)</summary><ul class="items"><li id="c21"><span class="chip claim">Claim</span> Good educational innovation, such as knowledge building, focuses on authenticity by designing curriculum and assessments around how practitioners actually do their work so students can engage in that culture and practice. <span class="when meta">40:23</span><div class="quote">“knowledge building, or anything good in educational innovation, has focused on this idea of authenticity. ... let&#x27;s look at how biologists actually do their work. And let&#x27;s from there build curriculum and build assessments”</div></li><li id="e15"><span class="chip evidence">Evidence</span> Traditional schooling has often failed at authenticity, as seen in biology classes where students used microscopes and did inquiry activities that had little to do with what biologists actually do. <span class="when meta">40:36</span><div class="meta">supports: “Good educational innovation, such as knowledge building, focuses on...”</div><div class="quote">“traditional schooling hasn&#x27;t done such a good job, sometimes antithetical to what the subject is, ... we had to use microscopes. So we use the tools and some activities we had to inquire, but very little of it was actually doing what biologists really did.”</div></li></ul></details>
+<h3 id="map-8">The metaphor of AI as an exoskeleton that gives users superpowers—promoted by companies and adopted by many educators—is problematic because it focuses on doing things better rather than doing better things.<span class="when meta">41:45</span></h3>
+<figure class="argmap"><svg width="283pt" height="238pt"
+ viewBox="0.00 0.00 283.41 237.92" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 219.92)">
+<g id="a_graph0"><a xlink:title=" ">
+<polygon fill="white" stroke="none" points="-18,18 -18,-219.92 265.41,-219.92 265.41,18 -18,18"/>
+</a>
+</g>
+<!-- c23 -->
+<g id="map&#45;8&#45;c23" class="node">
+<g id="a_map&#45;8&#45;c23"><a xlink:title="“companies like to portray, and unfortunately a lot of educators buy into the idea of AI as exoskeleton. ... one problem with that is that it&#39;s doing things better rather than doing better things.”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M235.41,-201.92C235.41,-201.92 12,-201.92 12,-201.92 6,-201.92 0,-195.92 0,-189.92 0,-189.92 0,-126.96 0,-126.96 0,-120.96 6,-114.96 12,-114.96 12,-114.96 235.41,-114.96 235.41,-114.96 241.41,-114.96 247.41,-120.96 247.41,-126.96 247.41,-126.96 247.41,-189.92 247.41,-189.92 247.41,-195.92 241.41,-201.92 235.41,-201.92"/>
+<text text-anchor="start" x="10.08" y="-188.84" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 41:45</text>
+<text text-anchor="start" x="10.08" y="-177.99" font-family="Helvetica,sans-Serif" font-size="11.00">The metaphor of AI as an exoskeleton that</text>
+<text text-anchor="start" x="10.08" y="-166.99" font-family="Helvetica,sans-Serif" font-size="11.00">gives users superpowers—promoted by</text>
+<text text-anchor="start" x="10.08" y="-155.99" font-family="Helvetica,sans-Serif" font-size="11.00">companies and adopted by many educators—is</text>
+<text text-anchor="start" x="10.08" y="-144.99" font-family="Helvetica,sans-Serif" font-size="11.00">problematic because it focuses on doing</text>
+<text text-anchor="start" x="10.08" y="-133.99" font-family="Helvetica,sans-Serif" font-size="11.00">things better rather than doing better</text>
+<text text-anchor="start" x="10.08" y="-122.99" font-family="Helvetica,sans-Serif" font-size="11.00">things.</text>
+</a>
+</g>
+</g>
+<!-- c24 -->
+<g id="map&#45;8&#45;c24" class="node">
+<g id="a_map&#45;8&#45;c24"><a xlink:title="“As opposed to infrastructure ring for transformation, which is necessarily going to look different than an exoskeleton that automatically just keeps doing the same thing with more power.” &#160;(ASR: &#39;infrastructure ring&#39; read as &#39;infrastructuring&#39;)">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M227.91,-75.96C227.91,-75.96 19.5,-75.96 19.5,-75.96 13.5,-75.96 7.5,-69.96 7.5,-63.96 7.5,-63.96 7.5,-12 7.5,-12 7.5,-6 13.5,0 19.5,0 19.5,0 227.91,0 227.91,0 233.91,0 239.91,-6 239.91,-12 239.91,-12 239.91,-63.96 239.91,-63.96 239.91,-69.96 233.91,-75.96 227.91,-75.96"/>
+<text text-anchor="start" x="17.58" y="-62.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 42:30</text>
+<text text-anchor="start" x="17.58" y="-52.03" font-family="Helvetica,sans-Serif" font-size="11.00">Infrastructuring for transformation will</text>
+<text text-anchor="start" x="17.58" y="-41.03" font-family="Helvetica,sans-Serif" font-size="11.00">necessarily look different from an AI</text>
+<text text-anchor="start" x="17.58" y="-30.03" font-family="Helvetica,sans-Serif" font-size="11.00">exoskeleton model that merely extends what</text>
+<text text-anchor="start" x="17.58" y="-19.03" font-family="Helvetica,sans-Serif" font-size="11.00">teachers and students already do in an</text>
+<text text-anchor="start" x="17.58" y="-8.03" font-family="Helvetica,sans-Serif" font-size="11.00">industrial&#45;era model.</text>
+</a>
+</g>
+</g>
+<!-- c24&#45;&gt;c23 -->
+<g id="map&#45;8&#45;c24&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M123.7,-76.14C123.7,-85.3 123.7,-95.28 123.7,-105.01"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="121.08,-105 123.71,-112.5 126.33,-105 121.08,-105"/>
+<text text-anchor="middle" x="140.95" y="-91.88" font-family="Helvetica,sans-Serif" font-size="8.50" fill="#777777"> supports</text>
+</g>
+</g>
+</svg>
+</figure>
+<details><summary>Quotes and timestamps (2)</summary><ul class="items"><li id="c23"><span class="chip claim">Claim</span> The metaphor of AI as an exoskeleton that gives users superpowers—promoted by companies and adopted by many educators—is problematic because it focuses on doing things better rather than doing better things. <span class="when meta">41:45</span><div class="quote">“companies like to portray, and unfortunately a lot of educators buy into the idea of AI as exoskeleton. ... one problem with that is that it&#x27;s doing things better rather than doing better things.”</div></li><li id="c24"><span class="chip claim">Claim</span> Infrastructuring for transformation will necessarily look different from an AI exoskeleton model that merely extends what teachers and students already do in an industrial-era model. <span class="when meta">42:30</span><div class="meta">supports: “The metaphor of AI as an exoskeleton that gives users superpowers—p...”</div><div class="quote">“As opposed to infrastructure ring for transformation, which is necessarily going to look different than an exoskeleton that automatically just keeps doing the same thing with more power.”</div><div class="meta">Caption repair: &#x27;infrastructure ring&#x27; read as &#x27;infrastructuring&#x27;</div></li></ul></details>
+<h3 id="map-9">Data standards are essential for developing a working educational AI infrastructure, even though educators tend to resist them.<span class="when meta">43:43</span></h3>
+<figure class="argmap wide"><svg width="883pt" height="593pt"
+ viewBox="0.00 0.00 883.14 593.46" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 575.46)">
+<g id="a_graph0"><a xlink:title=" ">
+<polygon fill="white" stroke="none" points="-18,18 -18,-575.46 865.14,-575.46 865.14,18 -18,18"/>
+</a>
+</g>
+<!-- e16 -->
+<g id="map&#45;9&#45;e16" class="node">
+<g id="a_map&#45;9&#45;e16"><a xlink:title="“in building A4L so that you can feed in data from seven different AI tools and other kinds of data and, you know, merge it and relate it to each other and draw insights from it. Everybody had to do something that educators really have trouble with, which is standards for data.”">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M391.32,-417.96C391.32,-417.96 221.16,-417.96 221.16,-417.96 215.16,-417.96 209.16,-411.96 209.16,-405.96 209.16,-405.96 209.16,-332 209.16,-332 209.16,-326 215.16,-320 221.16,-320 221.16,-320 391.32,-320 391.32,-320 397.32,-320 403.32,-326 403.32,-332 403.32,-332 403.32,-405.96 403.32,-405.96 403.32,-411.96 397.32,-417.96 391.32,-417.96"/>
+<text text-anchor="start" x="219.24" y="-404.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 43:01</text>
+<text text-anchor="start" x="219.24" y="-394.03" font-family="Helvetica,sans-Serif" font-size="11.00">In building the A4L data pipeline</text>
+<text text-anchor="start" x="219.24" y="-383.03" font-family="Helvetica,sans-Serif" font-size="11.00">at the National AI Institute for</text>
+<text text-anchor="start" x="219.24" y="-372.03" font-family="Helvetica,sans-Serif" font-size="11.00">Adult Learning and Online</text>
+<text text-anchor="start" x="219.24" y="-361.03" font-family="Helvetica,sans-Serif" font-size="11.00">Education to merge data from seven</text>
+<text text-anchor="start" x="219.24" y="-350.03" font-family="Helvetica,sans-Serif" font-size="11.00">different AI tools, everyone had</text>
+<text text-anchor="start" x="219.24" y="-339.03" font-family="Helvetica,sans-Serif" font-size="11.00">to adopt data standards, which</text>
+<text text-anchor="start" x="219.24" y="-328.03" font-family="Helvetica,sans-Serif" font-size="11.00">educators typically struggle with.</text>
+</a>
+</g>
+</g>
+<!-- c25 -->
+<g id="map&#45;9&#45;c25" class="node">
+<g id="a_map&#45;9&#45;c25"><a xlink:title="“And yet the standards are essential because otherwise we can&#39;t possibly develop an infrastructure that works just like that you can&#39;t have every railroad track have a different gauge.”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M167.16,-300.46C167.16,-300.46 12,-300.46 12,-300.46 6,-300.46 0,-294.46 0,-288.46 0,-288.46 0,-247.5 0,-247.5 0,-241.5 6,-235.5 12,-235.5 12,-235.5 167.16,-235.5 167.16,-235.5 173.16,-235.5 179.16,-241.5 179.16,-247.5 179.16,-247.5 179.16,-288.46 179.16,-288.46 179.16,-294.46 173.16,-300.46 167.16,-300.46"/>
+<text text-anchor="start" x="10.08" y="-287.38" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 43:43</text>
+<text text-anchor="start" x="10.08" y="-276.53" font-family="Helvetica,sans-Serif" font-size="11.00">Data standards are essential for</text>
+<text text-anchor="start" x="10.08" y="-265.53" font-family="Helvetica,sans-Serif" font-size="11.00">developing a working educational</text>
+<text text-anchor="start" x="10.08" y="-254.53" font-family="Helvetica,sans-Serif" font-size="11.00">AI infrastructure, even though</text>
+<text text-anchor="start" x="10.08" y="-243.53" font-family="Helvetica,sans-Serif" font-size="11.00">educators tend to resist them.</text>
+</a>
+</g>
+</g>
+<!-- e16&#45;&gt;c25 -->
+<g id="map&#45;9&#45;e16&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M208.9,-323.65C195.55,-317.37 181.97,-310.98 169,-304.88"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="170.4,-302.63 162.49,-301.82 168.16,-307.38 170.4,-302.63"/>
+</g>
+<!-- c28 -->
+<g id="map&#45;9&#45;c28" class="node">
+<g id="a_map&#45;9&#45;c28"><a xlink:title="“I can say Chris as somebody who&#39;s trying to build software in the AI era that that kind of data infrastructure is some of the most needed in our field right now.”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M385.69,-300.46C385.69,-300.46 226.79,-300.46 226.79,-300.46 220.79,-300.46 214.79,-294.46 214.79,-288.46 214.79,-288.46 214.79,-247.5 214.79,-247.5 214.79,-241.5 220.79,-235.5 226.79,-235.5 226.79,-235.5 385.69,-235.5 385.69,-235.5 391.69,-235.5 397.69,-241.5 397.69,-247.5 397.69,-247.5 397.69,-288.46 397.69,-288.46 397.69,-294.46 391.69,-300.46 385.69,-300.46"/>
+<text text-anchor="start" x="224.87" y="-287.38" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 45:42</text>
+<text text-anchor="start" x="224.87" y="-276.53" font-family="Helvetica,sans-Serif" font-size="11.00">Data infrastructure is one of the</text>
+<text text-anchor="start" x="224.87" y="-265.53" font-family="Helvetica,sans-Serif" font-size="11.00">most needed things in educational</text>
+<text text-anchor="start" x="224.87" y="-254.53" font-family="Helvetica,sans-Serif" font-size="11.00">technology right now for building</text>
+<text text-anchor="start" x="224.87" y="-243.53" font-family="Helvetica,sans-Serif" font-size="11.00">AI&#45;era software.</text>
+</a>
+</g>
+</g>
+<!-- c28&#45;&gt;c25 -->
+<g id="map&#45;9&#45;c28&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M214.52,-267.98C206.12,-267.98 197.58,-267.98 189.12,-267.98"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="189.23,-265.36 181.73,-267.98 189.23,-270.61 189.23,-265.36"/>
+</g>
+<!-- c29 -->
+<g id="map&#45;9&#45;c29" class="node">
+<g id="a_map&#45;9&#45;c29"><a xlink:title="“And we don&#39;t have good standards for how to feed and create that context for an AI model, starting with the curriculum.”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M608.73,-462.46C608.73,-462.46 447.57,-462.46 447.57,-462.46 441.57,-462.46 435.57,-456.46 435.57,-450.46 435.57,-450.46 435.57,-409.5 435.57,-409.5 435.57,-403.5 441.57,-397.5 447.57,-397.5 447.57,-397.5 608.73,-397.5 608.73,-397.5 614.73,-397.5 620.73,-403.5 620.73,-409.5 620.73,-409.5 620.73,-450.46 620.73,-450.46 620.73,-456.46 614.73,-462.46 608.73,-462.46"/>
+<text text-anchor="start" x="445.65" y="-449.38" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 46:22</text>
+<text text-anchor="start" x="445.65" y="-438.53" font-family="Helvetica,sans-Serif" font-size="11.00">Educational technology lacks good</text>
+<text text-anchor="start" x="445.65" y="-427.53" font-family="Helvetica,sans-Serif" font-size="11.00">standards for feeding and creating</text>
+<text text-anchor="start" x="445.65" y="-416.53" font-family="Helvetica,sans-Serif" font-size="11.00">teacher context, starting with the</text>
+<text text-anchor="start" x="445.65" y="-405.53" font-family="Helvetica,sans-Serif" font-size="11.00">curriculum, for AI models.</text>
+</a>
+</g>
+</g>
+<!-- c29&#45;&gt;c28 -->
+<g id="map&#45;9&#45;c29&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M499.27,-397.11C475.75,-370.91 440.11,-334.66 403.32,-309.98 401.05,-308.46 398.72,-306.97 396.34,-305.52"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="397.72,-303.28 389.91,-301.79 395.08,-307.82 397.72,-303.28"/>
+</g>
+<!-- e17 -->
+<g id="map&#45;9&#45;e17" class="node">
+<g id="a_map&#45;9&#45;e17"><a xlink:title="“if I have a tool that I created for the Dominican Republic curriculum, and I want to make it work with the Venezuelan curriculum. So it&#39;s still going to take me a couple months to put the data together”">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M831.39,-557.46C831.39,-557.46 668.73,-557.46 668.73,-557.46 662.73,-557.46 656.73,-551.46 656.73,-545.46 656.73,-545.46 656.73,-460.5 656.73,-460.5 656.73,-454.5 662.73,-448.5 668.73,-448.5 668.73,-448.5 831.39,-448.5 831.39,-448.5 837.39,-448.5 843.39,-454.5 843.39,-460.5 843.39,-460.5 843.39,-545.46 843.39,-545.46 843.39,-551.46 837.39,-557.46 831.39,-557.46"/>
+<text text-anchor="start" x="666.81" y="-544.38" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 46:32</text>
+<text text-anchor="start" x="666.81" y="-533.53" font-family="Helvetica,sans-Serif" font-size="11.00">Adapting an educational tool from</text>
+<text text-anchor="start" x="666.81" y="-522.53" font-family="Helvetica,sans-Serif" font-size="11.00">the Dominican Republic curriculum</text>
+<text text-anchor="start" x="666.81" y="-511.53" font-family="Helvetica,sans-Serif" font-size="11.00">to the Venezuelan curriculum still</text>
+<text text-anchor="start" x="666.81" y="-500.53" font-family="Helvetica,sans-Serif" font-size="11.00">takes a couple of months to</text>
+<text text-anchor="start" x="666.81" y="-489.53" font-family="Helvetica,sans-Serif" font-size="11.00">assemble the data, curriculum</text>
+<text text-anchor="start" x="666.81" y="-478.53" font-family="Helvetica,sans-Serif" font-size="11.00">standards, and materials because</text>
+<text text-anchor="start" x="666.81" y="-467.53" font-family="Helvetica,sans-Serif" font-size="11.00">there is no real standard for</text>
+<text text-anchor="start" x="666.81" y="-456.53" font-family="Helvetica,sans-Serif" font-size="11.00">that.</text>
+</a>
+</g>
+</g>
+<!-- e17&#45;&gt;c29 -->
+<g id="map&#45;9&#45;e17&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M656.44,-472.23C647.72,-469.34 638.86,-466.4 630.08,-463.48"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="630.92,-461 622.97,-461.13 629.27,-465.98 630.92,-461"/>
+</g>
+<!-- c30 -->
+<g id="map&#45;9&#45;c30" class="node">
+<g id="a_map&#45;9&#45;c30"><a xlink:title="“there are no real good benchmarks on what is good pedagogy. ... creating those kinds of standards, I think is part of what we need for the AI era”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M610.98,-305.96C610.98,-305.96 445.32,-305.96 445.32,-305.96 439.32,-305.96 433.32,-299.96 433.32,-293.96 433.32,-293.96 433.32,-242 433.32,-242 433.32,-236 439.32,-230 445.32,-230 445.32,-230 610.98,-230 610.98,-230 616.98,-230 622.98,-236 622.98,-242 622.98,-242 622.98,-293.96 622.98,-293.96 622.98,-299.96 616.98,-305.96 610.98,-305.96"/>
+<text text-anchor="start" x="443.4" y="-292.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 46:52</text>
+<text text-anchor="start" x="443.4" y="-282.03" font-family="Helvetica,sans-Serif" font-size="11.00">The field needs benchmarks and</text>
+<text text-anchor="start" x="443.4" y="-271.03" font-family="Helvetica,sans-Serif" font-size="11.00">standards for what constitutes</text>
+<text text-anchor="start" x="443.4" y="-260.03" font-family="Helvetica,sans-Serif" font-size="11.00">good pedagogy in order to evaluate</text>
+<text text-anchor="start" x="443.4" y="-249.03" font-family="Helvetica,sans-Serif" font-size="11.00">AI&#45;generated outputs like lesson</text>
+<text text-anchor="start" x="443.4" y="-238.03" font-family="Helvetica,sans-Serif" font-size="11.00">plans and tutoring sessions.</text>
+</a>
+</g>
+</g>
+<!-- c30&#45;&gt;c28 -->
+<g id="map&#45;9&#45;c30&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M432.93,-267.98C424.55,-267.98 416.04,-267.98 407.6,-267.98"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="407.74,-265.36 400.24,-267.98 407.74,-270.61 407.74,-265.36"/>
+</g>
+<!-- e18 -->
+<g id="map&#45;9&#45;e18" class="node">
+<g id="a_map&#45;9&#45;e18"><a xlink:title="“we&#39;re trying to build tutors, but we don&#39;t have great data sets of what good tutoring looks like. ... it might be different depending on whether you&#39;re doing knowledge building or you&#39;re trying to do more of a structured pedagogy”">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M835.14,-428.96C835.14,-428.96 664.98,-428.96 664.98,-428.96 658.98,-428.96 652.98,-422.96 652.98,-416.96 652.98,-416.96 652.98,-343 652.98,-343 652.98,-337 658.98,-331 664.98,-331 664.98,-331 835.14,-331 835.14,-331 841.14,-331 847.14,-337 847.14,-343 847.14,-343 847.14,-416.96 847.14,-416.96 847.14,-422.96 841.14,-428.96 835.14,-428.96"/>
+<text text-anchor="start" x="663.06" y="-415.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 47:29</text>
+<text text-anchor="start" x="663.06" y="-405.03" font-family="Helvetica,sans-Serif" font-size="11.00">Developers trying to build AI</text>
+<text text-anchor="start" x="663.06" y="-394.03" font-family="Helvetica,sans-Serif" font-size="11.00">tutors lack great datasets of what</text>
+<text text-anchor="start" x="663.06" y="-383.03" font-family="Helvetica,sans-Serif" font-size="11.00">good tutoring looks like, and what</text>
+<text text-anchor="start" x="663.06" y="-372.03" font-family="Helvetica,sans-Serif" font-size="11.00">counts as good tutoring may differ</text>
+<text text-anchor="start" x="663.06" y="-361.03" font-family="Helvetica,sans-Serif" font-size="11.00">between approaches like knowledge</text>
+<text text-anchor="start" x="663.06" y="-350.03" font-family="Helvetica,sans-Serif" font-size="11.00">building and structured pedagogy</text>
+<text text-anchor="start" x="663.06" y="-339.03" font-family="Helvetica,sans-Serif" font-size="11.00">for early math.</text>
+</a>
+</g>
+</g>
+<!-- e18&#45;&gt;c30 -->
+<g id="map&#45;9&#45;e18&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M652.6,-330.86C639.35,-324.11 625.83,-317.22 612.83,-310.6"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="614.14,-308.32 606.26,-307.25 611.75,-313 614.14,-308.32"/>
+</g>
+<!-- c31 -->
+<g id="map&#45;9&#45;c31" class="node">
+<g id="a_map&#45;9&#45;c31"><a xlink:title="“And all that is creating data in formats that the computer can use, not so much that the human can use. And I think that&#39;s a critical issue right now in the field of educational technology.”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M603.11,-209.96C603.11,-209.96 453.19,-209.96 453.19,-209.96 447.19,-209.96 441.19,-203.96 441.19,-197.96 441.19,-197.96 441.19,-146 441.19,-146 441.19,-140 447.19,-134 453.19,-134 453.19,-134 603.11,-134 603.11,-134 609.11,-134 615.11,-140 615.11,-146 615.11,-146 615.11,-197.96 615.11,-197.96 615.11,-203.96 609.11,-209.96 603.11,-209.96"/>
+<text text-anchor="start" x="451.27" y="-196.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 47:56</text>
+<text text-anchor="start" x="451.27" y="-186.03" font-family="Helvetica,sans-Serif" font-size="11.00">Creating educational data in</text>
+<text text-anchor="start" x="451.27" y="-175.03" font-family="Helvetica,sans-Serif" font-size="11.00">formats that computers can use,</text>
+<text text-anchor="start" x="451.27" y="-164.03" font-family="Helvetica,sans-Serif" font-size="11.00">rather than just humans, is a</text>
+<text text-anchor="start" x="451.27" y="-153.03" font-family="Helvetica,sans-Serif" font-size="11.00">critical issue in educational</text>
+<text text-anchor="start" x="451.27" y="-142.03" font-family="Helvetica,sans-Serif" font-size="11.00">technology right now.</text>
+</a>
+</g>
+</g>
+<!-- c31&#45;&gt;c28 -->
+<g id="map&#45;9&#45;c31&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M440.87,-209.65C424.47,-216.8 407.34,-224.28 391.02,-231.4"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="390.34,-228.84 384.52,-234.25 392.44,-233.65 390.34,-228.84"/>
+</g>
+<!-- e19 -->
+<g id="map&#45;9&#45;e19" class="node">
+<g id="a_map&#45;9&#45;e19"><a xlink:title="“There&#39;s a K&#45;12 AI infrastructure program, I think, led by Digital Promise. And so they funded two cohorts of teams working on creating those benchmark standards”">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M833.64,-311.46C833.64,-311.46 666.48,-311.46 666.48,-311.46 660.48,-311.46 654.48,-305.46 654.48,-299.46 654.48,-299.46 654.48,-236.5 654.48,-236.5 654.48,-230.5 660.48,-224.5 666.48,-224.5 666.48,-224.5 833.64,-224.5 833.64,-224.5 839.64,-224.5 845.64,-230.5 845.64,-236.5 845.64,-236.5 845.64,-299.46 845.64,-299.46 845.64,-305.46 839.64,-311.46 833.64,-311.46"/>
+<text text-anchor="start" x="664.56" y="-298.38" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 48:22</text>
+<text text-anchor="start" x="664.56" y="-287.53" font-family="Helvetica,sans-Serif" font-size="11.00">A K&#45;12 AI infrastructure program</text>
+<text text-anchor="start" x="664.56" y="-276.53" font-family="Helvetica,sans-Serif" font-size="11.00">led by Digital Promise has funded</text>
+<text text-anchor="start" x="664.56" y="-265.53" font-family="Helvetica,sans-Serif" font-size="11.00">two cohorts of teams to create</text>
+<text text-anchor="start" x="664.56" y="-254.53" font-family="Helvetica,sans-Serif" font-size="11.00">benchmark standards for evaluating</text>
+<text text-anchor="start" x="664.56" y="-243.53" font-family="Helvetica,sans-Serif" font-size="11.00">things like whether an AI tutor is</text>
+<text text-anchor="start" x="664.56" y="-232.53" font-family="Helvetica,sans-Serif" font-size="11.00">making the right moves.</text>
+</a>
+</g>
+</g>
+<!-- e19&#45;&gt;c30 -->
+<g id="map&#45;9&#45;e19&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M654.2,-267.98C647.01,-267.98 639.73,-267.98 632.49,-267.98"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="632.96,-265.36 625.46,-267.98 632.96,-270.61 632.96,-265.36"/>
+</g>
+<!-- e20 -->
+<g id="map&#45;9&#45;e20" class="node">
+<g id="a_map&#45;9&#45;e20"><a xlink:title="“They care about child safety. So they create this benchmark called Cora Bench that&#39;s focused on child safety... they also in their benchmark think about development, developmental concerns such as do you give out the answer to the kid?”">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M831.01,-204.46C831.01,-204.46 669.1,-204.46 669.1,-204.46 663.1,-204.46 657.1,-198.46 657.1,-192.46 657.1,-192.46 657.1,-107.5 657.1,-107.5 657.1,-101.5 663.1,-95.5 669.1,-95.5 669.1,-95.5 831.01,-95.5 831.01,-95.5 837.01,-95.5 843.01,-101.5 843.01,-107.5 843.01,-107.5 843.01,-192.46 843.01,-192.46 843.01,-198.46 837.01,-204.46 831.01,-204.46"/>
+<text text-anchor="start" x="667.18" y="-191.38" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 49:37</text>
+<text text-anchor="start" x="667.18" y="-180.53" font-family="Helvetica,sans-Serif" font-size="11.00">A team created a child&#45;safety</text>
+<text text-anchor="start" x="667.18" y="-169.53" font-family="Helvetica,sans-Serif" font-size="11.00">benchmark called Cora Bench that</text>
+<text text-anchor="start" x="667.18" y="-158.53" font-family="Helvetica,sans-Serif" font-size="11.00">goes beyond crisis referrals to</text>
+<text text-anchor="start" x="667.18" y="-147.53" font-family="Helvetica,sans-Serif" font-size="11.00">include developmental concerns,</text>
+<text text-anchor="start" x="667.18" y="-136.53" font-family="Helvetica,sans-Serif" font-size="11.00">such as whether giving a child the</text>
+<text text-anchor="start" x="667.18" y="-125.53" font-family="Helvetica,sans-Serif" font-size="11.00">answer harms them long term,</text>
+<text text-anchor="start" x="667.18" y="-114.53" font-family="Helvetica,sans-Serif" font-size="11.00">allowing other developers to adopt</text>
+<text text-anchor="start" x="667.18" y="-103.53" font-family="Helvetica,sans-Serif" font-size="11.00">it as infrastructure.</text>
+</a>
+</g>
+</g>
+<!-- e20&#45;&gt;c30 -->
+<g id="map&#45;9&#45;e20&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M656.65,-201.76C645.34,-207.96 633.92,-214.15 622.98,-219.98 619.76,-221.7 616.47,-223.44 613.14,-225.19"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="612.11,-222.77 606.68,-228.58 614.54,-227.42 612.11,-222.77"/>
+</g>
+<!-- c32 -->
+<g id="map&#45;9&#45;c32" class="node">
+<g id="a_map&#45;9&#45;c32"><a xlink:title="“we should kind of invest even more in thinking about which ones are missing and which one we can build to make sure that the AI is serving us in different contexts.”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M831.01,-75.96C831.01,-75.96 669.1,-75.96 669.1,-75.96 663.1,-75.96 657.1,-69.96 657.1,-63.96 657.1,-63.96 657.1,-12 657.1,-12 657.1,-6 663.1,0 669.1,0 669.1,0 831.01,0 831.01,0 837.01,0 843.01,-6 843.01,-12 843.01,-12 843.01,-63.96 843.01,-63.96 843.01,-69.96 837.01,-75.96 831.01,-75.96"/>
+<text text-anchor="start" x="667.18" y="-62.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 50:36</text>
+<text text-anchor="start" x="667.18" y="-52.03" font-family="Helvetica,sans-Serif" font-size="11.00">The field should invest more in</text>
+<text text-anchor="start" x="667.18" y="-41.03" font-family="Helvetica,sans-Serif" font-size="11.00">identifying which benchmarks and</text>
+<text text-anchor="start" x="667.18" y="-30.03" font-family="Helvetica,sans-Serif" font-size="11.00">standards are missing and building</text>
+<text text-anchor="start" x="667.18" y="-19.03" font-family="Helvetica,sans-Serif" font-size="11.00">them to ensure AI serves people in</text>
+<text text-anchor="start" x="667.18" y="-8.03" font-family="Helvetica,sans-Serif" font-size="11.00">different contexts.</text>
+</a>
+</g>
+</g>
+<!-- c32&#45;&gt;c30 -->
+<g id="map&#45;9&#45;c32&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M662.15,-76.11C658.82,-79.17 655.74,-82.46 652.98,-85.98 615.38,-134.05 660.35,-171.73 622.98,-219.98 622.22,-220.96 621.44,-221.91 620.64,-222.86"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="618.81,-220.97 615.5,-228.19 622.59,-224.61 618.81,-220.97"/>
+</g>
+<!-- c37 -->
+<g id="map&#45;9&#45;c37" class="node">
+<g id="a_map&#45;9&#45;c37"><a xlink:title="“when Chris was talking about standards, I say a lot of standards actually prevent us from doing something interesting. And a lot of, uh, uh, the infrastructure is driving us to the opposite direction.”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M381.57,-215.46C381.57,-215.46 230.91,-215.46 230.91,-215.46 224.91,-215.46 218.91,-209.46 218.91,-203.46 218.91,-203.46 218.91,-140.5 218.91,-140.5 218.91,-134.5 224.91,-128.5 230.91,-128.5 230.91,-128.5 381.57,-128.5 381.57,-128.5 387.57,-128.5 393.57,-134.5 393.57,-140.5 393.57,-140.5 393.57,-203.46 393.57,-203.46 393.57,-209.46 387.57,-215.46 381.57,-215.46"/>
+<text text-anchor="start" x="228.99" y="-202.38" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 57:16</text>
+<text text-anchor="start" x="228.99" y="-191.53" font-family="Helvetica,sans-Serif" font-size="11.00">Many standards actually prevent</text>
+<text text-anchor="start" x="228.99" y="-180.53" font-family="Helvetica,sans-Serif" font-size="11.00">people from doing interesting</text>
+<text text-anchor="start" x="228.99" y="-169.53" font-family="Helvetica,sans-Serif" font-size="11.00">things, and much of the current</text>
+<text text-anchor="start" x="228.99" y="-158.53" font-family="Helvetica,sans-Serif" font-size="11.00">infrastructure is driving</text>
+<text text-anchor="start" x="228.99" y="-147.53" font-family="Helvetica,sans-Serif" font-size="11.00">education in the opposite</text>
+<text text-anchor="start" x="228.99" y="-136.53" font-family="Helvetica,sans-Serif" font-size="11.00">direction.</text>
+</a>
+</g>
+</g>
+<!-- c37&#45;&gt;c25 -->
+<g id="map&#45;9&#45;c37&#45;edge" class="edge">
+<path fill="none" stroke="#c0392b" stroke-width="1.4" d="M218.55,-210.75C203.47,-217.49 187.83,-224.49 172.88,-231.18"/>
+<polygon fill="#c0392b" stroke="#c0392b" stroke-width="1.4" points="171.87,-228.75 166.09,-234.21 174.01,-233.54 171.87,-228.75"/>
+</g>
+</g>
+</svg>
+</figure>
+<details><summary>Quotes and timestamps (12)</summary><ul class="items"><li id="e16"><span class="chip evidence">Evidence</span> In building the A4L data pipeline at the National AI Institute for Adult Learning and Online Education to merge data from seven different AI tools, everyone had to adopt data standards, which educators typically struggle with. <span class="when meta">43:01</span><div class="meta">supports: “Data standards are essential for developing a working educational A...”</div><div class="quote">“in building A4L so that you can feed in data from seven different AI tools and other kinds of data and, you know, merge it and relate it to each other and draw insights from it. Everybody had to do something that educators really have trouble with, which is standards for data.”</div></li><li id="c25"><span class="chip claim">Claim</span> Data standards are essential for developing a working educational AI infrastructure, even though educators tend to resist them. <span class="when meta">43:43</span><div class="quote">“And yet the standards are essential because otherwise we can&#x27;t possibly develop an infrastructure that works just like that you can&#x27;t have every railroad track have a different gauge.”</div></li><li id="c28"><span class="chip claim">Claim</span> Data infrastructure is one of the most needed things in educational technology right now for building AI-era software. <span class="when meta">45:42</span><div class="meta">supports: “Data standards are essential for developing a working educational A...”</div><div class="quote">“I can say Chris as somebody who&#x27;s trying to build software in the AI era that that kind of data infrastructure is some of the most needed in our field right now.”</div></li><li id="c29"><span class="chip claim">Claim</span> Educational technology lacks good standards for feeding and creating teacher context, starting with the curriculum, for AI models. <span class="when meta">46:22</span><div class="meta">supports: “Data infrastructure is one of the most needed things in educational...”</div><div class="quote">“And we don&#x27;t have good standards for how to feed and create that context for an AI model, starting with the curriculum.”</div></li><li id="e17"><span class="chip evidence">Evidence</span> Adapting an educational tool from the Dominican Republic curriculum to the Venezuelan curriculum still takes a couple of months to assemble the data, curriculum standards, and materials because there is no real standard for that. <span class="when meta">46:32</span><div class="meta">supports: “Educational technology lacks good standards for feeding and creatin...”</div><div class="quote">“if I have a tool that I created for the Dominican Republic curriculum, and I want to make it work with the Venezuelan curriculum. So it&#x27;s still going to take me a couple months to put the data together”</div></li><li id="c30"><span class="chip claim">Claim</span> The field needs benchmarks and standards for what constitutes good pedagogy in order to evaluate AI-generated outputs like lesson plans and tutoring sessions. <span class="when meta">46:52</span><div class="meta">supports: “Data infrastructure is one of the most needed things in educational...”</div><div class="quote">“there are no real good benchmarks on what is good pedagogy. ... creating those kinds of standards, I think is part of what we need for the AI era”</div></li><li id="e18"><span class="chip evidence">Evidence</span> Developers trying to build AI tutors lack great datasets of what good tutoring looks like, and what counts as good tutoring may differ between approaches like knowledge building and structured pedagogy for early math. <span class="when meta">47:29</span><div class="meta">supports: “The field needs benchmarks and standards for what constitutes good...”</div><div class="quote">“we&#x27;re trying to build tutors, but we don&#x27;t have great data sets of what good tutoring looks like. ... it might be different depending on whether you&#x27;re doing knowledge building or you&#x27;re trying to do more of a structured pedagogy”</div></li><li id="c31"><span class="chip claim">Claim</span> Creating educational data in formats that computers can use, rather than just humans, is a critical issue in educational technology right now. <span class="when meta">47:56</span><div class="meta">supports: “Data infrastructure is one of the most needed things in educational...”</div><div class="quote">“And all that is creating data in formats that the computer can use, not so much that the human can use. And I think that&#x27;s a critical issue right now in the field of educational technology.”</div></li><li id="e19"><span class="chip evidence">Evidence</span> A K-12 AI infrastructure program led by Digital Promise has funded two cohorts of teams to create benchmark standards for evaluating things like whether an AI tutor is making the right moves. <span class="when meta">48:22</span><div class="meta">supports: “The field needs benchmarks and standards for what constitutes good...”</div><div class="quote">“There&#x27;s a K-12 AI infrastructure program, I think, led by Digital Promise. And so they funded two cohorts of teams working on creating those benchmark standards”</div></li><li id="e20"><span class="chip evidence">Evidence</span> A team created a child-safety benchmark called Cora Bench that goes beyond crisis referrals to include developmental concerns, such as whether giving a child the answer harms them long term, allowing other developers to adopt it as infrastructure. <span class="when meta">49:37</span><div class="meta">supports: “The field needs benchmarks and standards for what constitutes good...”</div><div class="quote">“They care about child safety. So they create this benchmark called Cora Bench that&#x27;s focused on child safety... they also in their benchmark think about development, developmental concerns such as do you give out the answer to the kid?”</div></li><li id="c32"><span class="chip claim">Claim</span> The field should invest more in identifying which benchmarks and standards are missing and building them to ensure AI serves people in different contexts. <span class="when meta">50:36</span><div class="meta">supports: “The field needs benchmarks and standards for what constitutes good...”</div><div class="quote">“we should kind of invest even more in thinking about which ones are missing and which one we can build to make sure that the AI is serving us in different contexts.”</div></li><li id="c37"><span class="chip claim">Claim</span> Many standards actually prevent people from doing interesting things, and much of the current infrastructure is driving education in the opposite direction. <span class="when meta">57:16</span><div class="meta">challenges: “Data standards are essential for developing a working educational A...”</div><div class="quote">“when Chris was talking about standards, I say a lot of standards actually prevent us from doing something interesting. And a lot of, uh, uh, the infrastructure is driving us to the opposite direction.”</div></li></ul></details>
+<h3 id="map-10">People need to have an honest conversation with themselves about their own dynamics in using AI as part of setting standards and norms for what is acceptable.<span class="when meta">51:07</span></h3>
+<figure class="argmap"><svg width="520pt" height="342pt"
+ viewBox="0.00 0.00 519.66 341.88" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 323.88)">
+<g id="a_graph0"><a xlink:title=" ">
+<polygon fill="white" stroke="none" points="-18,18 -18,-323.88 501.66,-323.88 501.66,18 -18,18"/>
+</a>
+</g>
+<!-- c33 -->
+<g id="map&#45;10&#45;c33" class="node">
+<g id="a_map&#45;10&#45;c33"><a xlink:title="“we, as humans, um, we need to have a very honest conversation with ourselves, um, in our own dynamics about how we use AI. ... I think that&#39;s part of setting the standards or norms”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M343.03,-305.88C343.03,-305.88 133.88,-305.88 133.88,-305.88 127.88,-305.88 121.87,-299.88 121.87,-293.88 121.87,-293.88 121.87,-252.92 121.87,-252.92 121.87,-246.92 127.87,-240.92 133.88,-240.92 133.88,-240.92 343.03,-240.92 343.03,-240.92 349.03,-240.92 355.03,-246.92 355.03,-252.92 355.03,-252.92 355.03,-293.88 355.03,-293.88 355.03,-299.88 349.03,-305.88 343.03,-305.88"/>
+<text text-anchor="start" x="131.95" y="-292.8" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 51:07</text>
+<text text-anchor="start" x="131.95" y="-281.95" font-family="Helvetica,sans-Serif" font-size="11.00">People need to have an honest conversation</text>
+<text text-anchor="start" x="131.95" y="-270.95" font-family="Helvetica,sans-Serif" font-size="11.00">with themselves about their own dynamics in</text>
+<text text-anchor="start" x="131.95" y="-259.95" font-family="Helvetica,sans-Serif" font-size="11.00">using AI as part of setting standards and</text>
+<text text-anchor="start" x="131.95" y="-248.95" font-family="Helvetica,sans-Serif" font-size="11.00">norms for what is acceptable.</text>
+</a>
+</g>
+</g>
+<!-- e21 -->
+<g id="map&#45;10&#45;e21" class="node">
+<g id="a_map&#45;10&#45;e21"><a xlink:title="“I&#39;m asked when I have to review a paper to sign something to say that I don&#39;t put in the paper. I get into AI, but to be honest with you, I put it into AI” &#160;(ASR: &#39;put in the paper. I get&#39; read as &#39;put the paper I get&#39;)">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M209.91,-86.96C209.91,-86.96 15,-86.96 15,-86.96 9,-86.96 3,-80.96 3,-74.96 3,-74.96 3,-12 3,-12 3,-6 9,0 15,0 15,0 209.91,0 209.91,0 215.91,0 221.91,-6 221.91,-12 221.91,-12 221.91,-74.96 221.91,-74.96 221.91,-80.96 215.91,-86.96 209.91,-86.96"/>
+<text text-anchor="start" x="13.08" y="-73.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 52:01</text>
+<text text-anchor="start" x="13.08" y="-63.03" font-family="Helvetica,sans-Serif" font-size="11.00">In an informal discussion at a recent</text>
+<text text-anchor="start" x="13.08" y="-52.03" font-family="Helvetica,sans-Serif" font-size="11.00">conference, researchers admitted that</text>
+<text text-anchor="start" x="13.08" y="-41.03" font-family="Helvetica,sans-Serif" font-size="11.00">although they are asked to sign policies</text>
+<text text-anchor="start" x="13.08" y="-30.03" font-family="Helvetica,sans-Serif" font-size="11.00">saying they will not put peer&#45;reviewed</text>
+<text text-anchor="start" x="13.08" y="-19.03" font-family="Helvetica,sans-Serif" font-size="11.00">papers into AI, they and many others they</text>
+<text text-anchor="start" x="13.08" y="-8.03" font-family="Helvetica,sans-Serif" font-size="11.00">know do it anyway.</text>
+</a>
+</g>
+</g>
+<!-- c34 -->
+<g id="map&#45;10&#45;c34" class="node">
+<g id="a_map&#45;10&#45;c34"><a xlink:title="“I think honesty and transparency is, is what moves this thing forward. Yet we have some kind of norm here or, or, or, or a policy that doesn&#39;t match the practice”">
+<path fill="#dde8f4" stroke="#4e79a7" stroke-width="1.4" d="M212.91,-196.42C212.91,-196.42 12,-196.42 12,-196.42 6,-196.42 0,-190.42 0,-184.42 0,-184.42 0,-143.46 0,-143.46 0,-137.46 6,-131.46 12,-131.46 12,-131.46 212.91,-131.46 212.91,-131.46 218.91,-131.46 224.91,-137.46 224.91,-143.46 224.91,-143.46 224.91,-184.42 224.91,-184.42 224.91,-190.42 218.91,-196.42 212.91,-196.42"/>
+<text text-anchor="start" x="10.08" y="-183.34" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4e79a7">CLAIM · 52:19</text>
+<text text-anchor="start" x="10.08" y="-172.49" font-family="Helvetica,sans-Serif" font-size="11.00">There is a clear mismatch between AI</text>
+<text text-anchor="start" x="10.08" y="-161.49" font-family="Helvetica,sans-Serif" font-size="11.00">policies or norms and actual practice, even</text>
+<text text-anchor="start" x="10.08" y="-150.49" font-family="Helvetica,sans-Serif" font-size="11.00">though honesty and transparency are what</text>
+<text text-anchor="start" x="10.08" y="-139.49" font-family="Helvetica,sans-Serif" font-size="11.00">move science forward.</text>
+</a>
+</g>
+</g>
+<!-- e21&#45;&gt;c34 -->
+<g id="map&#45;10&#45;e21&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M112.45,-87.25C112.45,-98.42 112.45,-110.44 112.45,-121.55"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="109.83,-121.4 112.46,-128.9 115.08,-121.4 109.83,-121.4"/>
+<text text-anchor="middle" x="129.7" y="-102.89" font-family="Helvetica,sans-Serif" font-size="8.50" fill="#777777"> supports</text>
+</g>
+<!-- c34&#45;&gt;c33 -->
+<g id="map&#45;10&#45;c34&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M149.92,-196.89C163.88,-208.8 179.86,-222.43 194.37,-234.8"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="192.33,-236.51 199.74,-239.38 195.74,-232.52 192.33,-236.51"/>
+<text text-anchor="middle" x="200.25" y="-217.85" font-family="Helvetica,sans-Serif" font-size="8.50" fill="#777777"> supports</text>
+</g>
+<!-- e22 -->
+<g id="map&#45;10&#45;e22" class="node">
+<g id="a_map&#45;10&#45;e22"><a xlink:title="“there were like turtles that suddenly put their heads back in the shell. And there&#39;s a sense of, of, of, of, of, of kind of shame. This was unexpected in a sense of shame, like, Oh, maybe I can&#39;t share or talk about this type of thing that I do.”">
+<path fill="#e1f0dd" stroke="#4f9446" stroke-width="1.4" d="M471.66,-201.92C471.66,-201.92 257.25,-201.92 257.25,-201.92 251.25,-201.92 245.25,-195.92 245.25,-189.92 245.25,-189.92 245.25,-137.96 245.25,-137.96 245.25,-131.96 251.25,-125.96 257.25,-125.96 257.25,-125.96 471.66,-125.96 471.66,-125.96 477.66,-125.96 483.66,-131.96 483.66,-137.96 483.66,-137.96 483.66,-189.92 483.66,-189.92 483.66,-195.92 477.66,-201.92 471.66,-201.92"/>
+<text text-anchor="start" x="255.33" y="-188.84" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="8.00" fill="#4f9446">EVIDENCE · 53:29</text>
+<text text-anchor="start" x="255.33" y="-177.99" font-family="Helvetica,sans-Serif" font-size="11.00">In a study interviewing expert knowledge</text>
+<text text-anchor="start" x="255.33" y="-166.99" font-family="Helvetica,sans-Serif" font-size="11.00">builders, participants often pulled back</text>
+<text text-anchor="start" x="255.33" y="-155.99" font-family="Helvetica,sans-Serif" font-size="11.00">like turtles into their shells out of a</text>
+<text text-anchor="start" x="255.33" y="-144.99" font-family="Helvetica,sans-Serif" font-size="11.00">sense of shame, worried that how they use AI</text>
+<text text-anchor="start" x="255.33" y="-133.99" font-family="Helvetica,sans-Serif" font-size="11.00">might not be acceptable to share.</text>
+</a>
+</g>
+</g>
+<!-- e22&#45;&gt;c33 -->
+<g id="map&#45;10&#45;e22&#45;edge" class="edge">
+<path fill="none" stroke="#4f9446" stroke-width="1.4" d="M320.74,-202.22C308.5,-212.66 295.19,-224.02 282.9,-234.49"/>
+<polygon fill="#4f9446" stroke="#4f9446" stroke-width="1.4" points="281.42,-232.3 277.42,-239.17 284.83,-236.3 281.42,-232.3"/>
+<text text-anchor="middle" x="318.7" y="-217.85" font-family="Helvetica,sans-Serif" font-size="8.50" fill="#777777"> supports</text>
+</g>
+</g>
+</svg>
+</figure>
+<details><summary>Quotes and timestamps (4)</summary><ul class="items"><li id="c33"><span class="chip claim">Claim</span> People need to have an honest conversation with themselves about their own dynamics in using AI as part of setting standards and norms for what is acceptable. <span class="when meta">51:07</span><div class="quote">“we, as humans, um, we need to have a very honest conversation with ourselves, um, in our own dynamics about how we use AI. ... I think that&#x27;s part of setting the standards or norms”</div></li><li id="e21"><span class="chip evidence">Evidence</span> In an informal discussion at a recent conference, researchers admitted that although they are asked to sign policies saying they will not put peer-reviewed papers into AI, they and many others they know do it anyway. <span class="when meta">52:01</span><div class="meta">supports: “There is a clear mismatch between AI policies or norms and actual p...”</div><div class="quote">“I&#x27;m asked when I have to review a paper to sign something to say that I don&#x27;t put in the paper. I get into AI, but to be honest with you, I put it into AI”</div><div class="meta">Caption repair: &#x27;put in the paper. I get&#x27; read as &#x27;put the paper I get&#x27;</div></li><li id="c34"><span class="chip claim">Claim</span> There is a clear mismatch between AI policies or norms and actual practice, even though honesty and transparency are what move science forward. <span class="when meta">52:19</span><div class="meta">supports: “People need to have an honest conversation with themselves about th...”</div><div class="quote">“I think honesty and transparency is, is what moves this thing forward. Yet we have some kind of norm here or, or, or, or a policy that doesn&#x27;t match the practice”</div></li><li id="e22"><span class="chip evidence">Evidence</span> In a study interviewing expert knowledge builders, participants often pulled back like turtles into their shells out of a sense of shame, worried that how they use AI might not be acceptable to share. <span class="when meta">53:29</span><div class="meta">supports: “People need to have an honest conversation with themselves about th...”</div><div class="quote">“there were like turtles that suddenly put their heads back in the shell. And there&#x27;s a sense of, of, of, of, of, of kind of shame. This was unexpected in a sense of shame, like, Oh, maybe I can&#x27;t share or talk about this type of thing that I do.”</div></li></ul></details>
+<h4>Other points</h4>
+<ul class="items"><li id="c1"><span class="chip claim">Claim</span> In education, whether AI actually helps people learn depends on curricula, policies, daily routines, and the people who adapt these tools to their local purposes, rather than just data centers and large language models. <span class="when meta">0:53</span><div class="quote">“in education, whether AI actually helps anyone learn really depends on the curricula, policies, and daily routines. And really are the people who keep fitting these new tools to their local purposes.”</div></li><li id="q2"><span class="chip question">Question</span> When we have AI as infrastructure, what does it really mean to educate? <span class="when meta">16:31</span><div class="quote">“when we have AI as infrastructure, what does it really mean to educate?”</div></li><li id="c9"><span class="chip claim">Claim</span> Thinking of AI as infrastructure can feel intimidating and overwhelming, which may explain why technologies like AI are often retrofitted onto existing educational systems. <span class="when meta">16:31</span><div class="quote">“a lot of time we see, you know, a technology, like, for example, AI, any other technology being retrofitted on existing educational system”</div></li><li id="q4"><span class="chip question">Question</span> How do we maintain the mindset of being an active knower—actively forming one&#x27;s own beliefs about what is true and what is not true—when AI makes knowledge so easily accessible? <span class="when meta">34:16</span><div class="quote">“how do we keep that mindset of being an active knower, which means you&#x27;re active in coming up with your beliefs in what is true and what is not true.”</div></li><li id="q5"><span class="chip question">Question</span> When AI interacts with a group of students, such as on Knowledge Forum, how is agency distributed across people, AI, and other technological artifacts? <span class="when meta">35:15</span><div class="quote">“If AI is interacting with humans, not only one-on-one individually, but also with a group, with a group of students, like students working on knowledge forum, how does this agency, how is the agency distributed across people, across with AI and also with other technological artifacts?”</div></li><li id="c20"><span class="chip claim">Claim</span> Because AI is moving so fast, studies on how people use AI need to be conducted repeatedly and continuously to see how practices are changing. <span class="when meta">39:31</span><div class="quote">“remember that AI is moving so fast. So you really need to, like, and, you know, like, do a study again, and again, and again, and every, like, constantly to see how this is changing.”</div></li><li id="c22"><span class="chip claim">Claim</span> The core of AI literacies is articulating what people are doing or need to know how to do as AI-related practices constantly change. <span class="when meta">41:08</span><div class="quote">“we need to constantly have our finger on the pulse and understand and research how these are changing. And I think that&#x27;s actually the heart of like what AI literacies is about to try to articulate what is it that people are doing or need to know how to do”</div></li><li id="c26"><span class="chip claim">Claim</span> Data is the essential power source for educational AI, and online education is crucial because it enables the collection of much richer datasets than face-to-face education, which AI models need to be effective. <span class="when meta">44:28</span><div class="quote">“online education enables the collection of much richer data sets than face to face education does. And we need that data for the AI models to be any good at all for any purpose.”</div></li><li id="c27"><span class="chip claim">Claim</span> Human infrastructure is as important as, or more important than, AI infrastructure. <span class="when meta">44:50</span><div class="quote">“I think human infrastructure then becomes. As important or more important than AI infrastructure.”</div></li><li id="q7"><span class="chip question">Question</span> Are standards and privacy concerns getting in the way of more ambitious ideas for transformative AI infrastructure in education? <span class="when meta">44:58</span><div class="quote">“I&#x27;m just curious if. If you find. That standards. And. In particular privacy. Are are getting in the way of some of the more ambitious. Ideas for infrastructure for transformation that we might think about”</div></li><li id="c35"><span class="chip claim">Claim</span> Infrastructure enables specific activities, so there is no single universal infrastructure; different kinds of teaching require different infrastructures. <span class="when meta">55:45</span><div class="quote">“any infrastructure you have to think about the infrastructure enables activities. So it&#x27;s all depends on what kind of activities it enables... there&#x27;s no one infrastructure.”</div></li><li id="c36"><span class="chip claim">Claim</span> With AI and modern technology, infrastructure seems to grow on its own, leaving people without awareness or control over it. <span class="when meta">56:15</span><div class="quote">“when it comes to AI and modern technology, somehow the infrastructure grows by itself. As, uh, your time was talking about, right. ... you&#x27;re not in control of this infrastructure.”</div><div class="meta">Caption repair: &#x27;your time&#x27; read as &#x27;Yotam&#x27;</div></li><li id="q8"><span class="chip question">Question</span> If we want educational transformation, what changes must we make to curriculum, pedagogy, scheduling, student organization, infrastructure, and AI—and how, or even can, we shape AI? <span class="when meta">56:41</span><div class="quote">“If we want transformation, what changes do we have to make to curriculum, to pedagogy, to scheduling, student organization, to infrastructure, to AI? How do we shape AI? Or can we even shape AI?”</div></li></ul>
+<footer>December 17, 2026</footer>
+
+</body>
+</html>
